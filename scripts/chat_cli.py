@@ -43,7 +43,7 @@ def main() -> None:
                         print(f"  -> {c['name']}({json.dumps(c['args'])})")
                 elif isinstance(m, ToolMessage):
                     print(f"  <- {m.content[:300]}")
-        print(f"zara> {reply}")
+        print(f"sauda> {reply}")
         print(f"      [stage: {convo.stage} | total: Rs {convo.session.order.total:,}]\n")
         if convo.session.violations:
             print(f"      [violations: {[v.kind for v in convo.session.violations]}]")

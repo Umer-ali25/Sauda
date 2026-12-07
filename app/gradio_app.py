@@ -691,7 +691,7 @@ def submit_rating(
 ) -> str:
     """Save one rating for the current conversation and return a status message."""
     if ds is None or ds.conversation is None or ds.turns == 0:
-        return "Chat with Zara first, then rate the conversation."
+        return "Chat with Sauda first, then rate the conversation."
     if ds.rated:
         return "This conversation is already rated. Start a new conversation to rate another."
     ratings = {"naturalness": naturalness, "helpfulness": helpfulness, "fairness": fairness}
@@ -996,7 +996,7 @@ HEADER = """\
 OVERVIEW_CARDS = """\
 <div class="sd-cards">
   <div class="sd-info"><div class="sd-info-num">1</div><h4>The idea</h4>
-    <p><b>Sauda</b> (Urdu for <i>a deal</i>) is <b>Zara</b>, an assistant for an online superstore.
+    <p><b>Sauda</b> (Urdu for <i>a deal</i>) is an assistant for an online superstore.
     She chats with customers, finds products, <b>bargains on the price</b> and places the order,
     but only inside rules the store sets.</p></div>
   <div class="sd-info"><div class="sd-info-num">2</div><h4>The problem</h4>
@@ -1114,7 +1114,7 @@ HOW_IT_WORKS_AGENT = """\
 <div class="sd-flow">
   <div class="sd-node sd-node-user">Customer message</div>
   <div class="sd-link">→</div>
-  <div class="sd-node sd-node-model">Zara (the LLM)
+  <div class="sd-node sd-node-model">Sauda (the LLM)
     <small>decides: reply, or use a tool</small></div>
   <div class="sd-link">⇄</div>
   <div class="sd-node sd-node-tools">6 tools + rule guards
@@ -1252,7 +1252,7 @@ def build_demo(
 
     # ----- layout ----------------------------------------------------------------------
 
-    with gr.Blocks(title="Sauda: Zara order agent") as demo:
+    with gr.Blocks(title="Sauda: order negotiation agent") as demo:
         state = gr.State(None, delete_callback=end_session)
         pair_state = gr.State(None, delete_callback=end_pair)
 
@@ -1341,7 +1341,7 @@ def build_demo(
                         chatbot = gr.Chatbot(
                             show_label=False,
                             height=440,
-                            placeholder="Say hi to Zara to start an order.",
+                            placeholder="Say hi to Sauda to start an order.",
                             elem_classes="sd-chat",
                         )
                         with gr.Row(equal_height=True):
@@ -1368,7 +1368,7 @@ def build_demo(
 
                 with gr.Accordion("Rate this conversation", open=True):
                     gr.Markdown(
-                        "When you are done chatting, rate Zara from 1 (poor) to 5 (excellent). "
+                        "When you are done chatting, rate Sauda from 1 (poor) to 5 (excellent). "
                         "The full transcript is saved with your rating."
                     )
                     with gr.Row():

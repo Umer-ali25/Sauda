@@ -6,8 +6,7 @@ readme = "README.md"
 authors = [
     { name = "Umer Ali" },
     { name = "Abeel Naeem" },
-    { name = "Faizan Raza" },
-    { name = "M. Sameer Zuberi" },
+    ,
 ]
 requires-python = ">=3.11"
 dependencies = [

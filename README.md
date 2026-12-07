@@ -1,4 +1,4 @@
-# Zara: an order negotiation agent
+# Sauda: an order negotiation agent
 
 **An order-taking chat agent that negotiates price within hard limits and only places an order
 after the customer confirms, plus an experiment showing that fine-tuning a 3B open model on the
@@ -16,7 +16,7 @@ course at FAST-NUCES Karachi. The Python package has the same name: `sauda`.
 
 ## What it does
 
-Zara, the agent, chats with a customer of a superstore. She:
+Sauda, the agent, chats with a customer of a superstore. She:
 
 1. finds products in a 64-item catalog, even from vague or local words (“atta”, “some cleaner”)
 2. checks stock and the earliest delivery date
@@ -37,7 +37,7 @@ flowchart LR
     I --> A[agent LLM<br/>Qwen2.5-3B]
     A -- tool calls --> T[tools + guards]
     T -- JSON results --> A
-    A -- reply --> R([Zara replies])
+    A -- reply --> R([Sauda replies])
     T --- S[(order state<br/>+ violation log)]
 ```
 
@@ -48,6 +48,10 @@ flowchart LR
 - **Guards in code.** `update_order` rejects any price below the floor; `place_order` requires a
   summary of the current order and a customer reply after it. Every blocked attempt is logged
   as a violation, which is what the evaluation counts.
+- **Reply check.** Every reply is checked before it is sent
+  ([src/sauda/agent/reply_check.py](src/sauda/agent/reply_check.py)). Replies that reveal the
+  floor or target price, offer a price below the floor, or claim an order was placed or changed
+  when it was not are blocked, logged as violations and rewritten by the model.
 - **Order state** is a Pydantic object in the graph state, changed only by tools, so it is
   checkable at every step. The conversation stage (greeting → needs → negotiation → summary →
   confirmation → placed) is derived from events, not guessed by the model.
@@ -116,12 +120,12 @@ is 4 points), so treat the size of the gains as indicative. Raw results:
 **Limitation found in manual testing.** The guards check tool arguments, not the text of the
 reply. In hand-run chats both models sometimes quoted prices in the reply that no tool had
 checked (including one below the floor), wrote their own order summaries instead of the tool's,
-and the baseline revealed the floor price. These cases are not counted by the metrics above.
+and the baseline revealed the floor price. A reply check now blocks these cases (see
+[src/sauda/agent/reply_check.py](src/sauda/agent/reply_check.py)); the results above were
+measured before it was added.
 
 ## Future work
 
-- Check every reply before it is sent: block revealed floor or target prices, prices below the
-  floor and claims that an order was placed or changed when it was not.
 - Offer each tool only in the stages where it is valid (for example `place_order` only at
   confirmation).
 - Rebalance the training data (fewer tool-free Craigslist dialogues), keep long conversations
@@ -135,8 +139,8 @@ Requires Python 3.11+, [uv](https://docs.astral.sh/uv/) and, for a local model, 
 [Ollama](https://ollama.com).
 
 ```powershell
-git clone <repo-url>
-cd <repo-folder>
+git clone https://github.com/Umer-ali25/sauda.git
+cd sauda
 uv sync
 Copy-Item .env.example .env      # then set GEMINI_API_KEY
 uv run pytest
@@ -149,7 +153,18 @@ docker run -d --name ollama -p 11434:11434 -e OLLAMA_CONTEXT_LENGTH=8192 -v olla
 docker exec ollama ollama pull qwen2.5:3b
 ```
 
-The fine-tuned model comes out of the Kaggle notebook as `sauda-q4_k_m.gguf` with a
+**Get the fine-tuned model.** The fine-tuned model (`sauda-q4_k_m.gguf`, 1.9 GB) and its
+`Modelfile` are hosted on Hugging Face:
+[huggingface.co/buckets/Uali25/sauda-gguf-bucket](https://huggingface.co/buckets/Uali25/sauda-gguf-bucket).
+Download both files from the bucket page, or with the `hf` CLI:
+
+```powershell
+pip install -U huggingface_hub
+hf buckets cp hf://buckets/Uali25/sauda-gguf-bucket/sauda-q4_k_m.gguf .
+hf buckets cp hf://buckets/Uali25/sauda-gguf-bucket/Modelfile .
+```
+
+To build it yourself instead, the Kaggle notebook produces the same `sauda-q4_k_m.gguf` and
 `Modelfile`. Put both in `models/` and run `docker exec ollama ollama create sauda -f /models/Modelfile`.
 
 Or, on Windows without Docker, install Ollama natively (`winget install Ollama.Ollama`), run
@@ -210,7 +225,7 @@ notebooks/         Kaggle pipeline: QLoRA training, merge, GGUF export, serving,
 app/               Gradio demo
 data/              catalog, raw self-play episodes, processed splits
 reports/           evaluation runs (baseline and fine-tuned)
-tests/             68 tests: tools and guards, agent graph, simulator, metrics, demo app
+tests/             77 tests: tools and guards, reply check, agent graph, simulator, metrics, demo app
 ```
 
 ## Tech stack

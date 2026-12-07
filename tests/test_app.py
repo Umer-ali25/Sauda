@@ -107,7 +107,7 @@ def test_full_conversation_updates_panels_and_logs(tmp_path):
 
 def test_rating_is_saved_once_with_transcript(tmp_path):
     ds = start(tmp_path, [AIMessage(content="Hello!")])
-    assert "Chat with Zara first" in ui.submit_rating(ds, 4, 5, 3)
+    assert "Chat with Sauda first" in ui.submit_rating(ds, 4, 5, 3)
 
     ui.send_message(ds, "hi")
     status = ui.submit_rating(ds, 4, 5.0, 3, rater="  Ali ", comment=" nice ")
@@ -152,7 +152,7 @@ def test_model_setup_error_is_kept_on_session(tmp_path):
     assert ds.conversation is None and "missing API key" in ds.setup_error
     ui.send_message(ds, "hi")
     assert ds.chat[-1]["content"] == f"**Error:** {ds.setup_error}"
-    assert "Chat with Zara first" in ui.submit_rating(ds, 3, 3, 3)
+    assert "Chat with Sauda first" in ui.submit_rating(ds, 3, 3, 3)
     assert not ui.log_conversation(ds)
 
 
