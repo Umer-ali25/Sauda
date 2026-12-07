@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Secrets
+.env
+
+# Large / downloaded artifacts (adapters and GGUF files are published separately)
+data/raw/
+models/
+*.gguf
+*.safetensors
+/runs/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local downloads and logs
+*.zip
+logs.txt
+download.htm
+
+# Paper sources (kept locally, not published)
+docs/

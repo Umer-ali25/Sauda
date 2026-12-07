@@ -1,0 +1,45 @@
+[project]
+name = "sauda"
+version = "0.1.0"
+description = "Order negotiation and confirmation chat agent (LangGraph + fine-tuned Qwen2.5)"
+readme = "README.md"
+authors = [
+    { name = "Umer Ali" },
+    { name = "Abeel Naeem" },
+    { name = "Faizan Raza" },
+    { name = "M. Sameer Zuberi" },
+]
+requires-python = ">=3.11"
+dependencies = [
+    "gradio>=6.32.0",
+    "langgraph>=1.2.24",
+    "openai>=3.61.0",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.3",
+]
+
+[build-system]
+requires = ["uv_build>=0.9.0,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/build_catalog.py" = ["E501"]  # product data table
+"app/gradio_app.py" = ["E501"]  # Markdown tables in the demo's guide text
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "scripts"]  # tests import the `app` package and script helpers
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]

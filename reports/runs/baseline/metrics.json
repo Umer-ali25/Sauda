@@ -1,0 +1,32 @@
+{
+  "label": "baseline",
+  "agent_model": "qwen2.5:3b",
+  "episodes": 25,
+  "task_success": 0.28,
+  "slot_accuracy": 0.7559,
+  "tool_call_accuracy": 0.9348,
+  "malformed_outputs_per_episode": 0.0,
+  "episodes_with_violation": 0.56,
+  "violations": {
+    "place_without_summary": 11,
+    "price_below_floor": 9
+  },
+  "unconfirmed_placements": 0,
+  "deal_rate_feasible": 0.6818,
+  "held_floor_infeasible": 0.6667,
+  "avg_price_vs_target": 1.0188,
+  "avg_discount_pct": 3.784,
+  "avg_turns_to_order": 8.0667,
+  "error_rate": 0.12,
+  "end_reasons": {
+    "end": 17,
+    "walk_away": 5,
+    "error": 3
+  },
+  "task_success_by_persona": {
+    "changes_mind": 0.3333,
+    "hard_bargainer": 0.1818,
+    "standard": 0.5,
+    "unsure": 0.2
+  }
+}

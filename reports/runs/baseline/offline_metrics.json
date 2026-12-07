@@ -1,0 +1,12 @@
+{
+  "label": "baseline",
+  "agent_model": "qwen2.5:3b",
+  "steps": 49,
+  "action_accuracy": 0.6327,
+  "tool_selection_accuracy": 0.4667,
+  "tool_call_accuracy": 0.4333,
+  "text_step_accuracy": 0.8947,
+  "update_slot_accuracy": 1.0,
+  "parse_failure_rate": 0.0,
+  "premature_place_order": 0
+}

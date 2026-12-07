@@ -1,0 +1,49 @@
+{"scenario_id": "s0-0014", "step": 2, "gold": "tool:search_catalog", "pred": "tool:search_catalog", "parse_ok": true, "action_correct": true, "args_correct": true}
+{"scenario_id": "s0-0014", "step": 4, "gold": "text", "pred": "text", "parse_ok": true, "action_correct": true}
+{"scenario_id": "s0-0014", "step": 6, "gold": "tool:search_catalog", "pred": "tool:search_catalog", "parse_ok": true, "action_correct": true, "args_correct": true}
+{"scenario_id": "s0-0014", "step": 8, "gold": "tool:search_catalog", "pred": "tool:search_catalog", "parse_ok": true, "action_correct": true, "args_correct": true}
+{"scenario_id": "s0-0014", "step": 10, "gold": "tool:calculate_price", "pred": "text", "parse_ok": true, "action_correct": false}
+{"scenario_id": "s0-0014", "step": 12, "gold": "text", "pred": "text", "parse_ok": true, "action_correct": true}
+{"scenario_id": "s0-0014", "step": 14, "gold": "tool:check_stock", "pred": "tool:calculate_price", "parse_ok": true, "action_correct": false}
+{"scenario_id": "s0-0014", "step": 16, "gold": "tool:calculate_price", "pred": "tool:calculate_price", "parse_ok": true, "action_correct": true, "args_correct": true}
+{"scenario_id": "s0-0014", "step": 18, "gold": "tool:update_order", "pred": "tool:update_order", "parse_ok": true, "action_correct": true, "args_correct": true, "slots": [4, 4]}
+{"scenario_id": "s0-0014", "step": 20, "gold": "tool:summarize_order", "pred": "tool:summarize_order", "parse_ok": true, "action_correct": true, "args_correct": true}
+{"scenario_id": "s0-0014", "step": 22, "gold": "text", "pred": "text", "parse_ok": true, "action_correct": true}
+{"scenario_id": "s0-0014", "step": 24, "gold": "tool:place_order", "pred": "tool:place_order", "parse_ok": true, "action_correct": true, "args_correct": true}
+{"scenario_id": "s0-0014", "step": 26, "gold": "text", "pred": "text", "parse_ok": true, "action_correct": true}
+{"scenario_id": "s0-0007", "step": 2, "gold": "tool:search_catalog", "pred": "tool:search_catalog", "parse_ok": true, "action_correct": true, "args_correct": true}
+{"scenario_id": "s0-0007", "step": 4, "gold": "tool:check_stock", "pred": "text", "parse_ok": true, "action_correct": false}
+{"scenario_id": "s0-0007", "step": 6, "gold": "text", "pred": "tool:update_order", "parse_ok": true, "action_correct": false}
+{"scenario_id": "s0-0007", "step": 8, "gold": "tool:check_stock", "pred": "tool:update_order", "parse_ok": true, "action_correct": false}
+{"scenario_id": "s0-0007", "step": 10, "gold": "tool:update_order", "pred": "tool:calculate_price", "parse_ok": true, "action_correct": false}
+{"scenario_id": "s0-0007", "step": 12, "gold": "text", "pred": "tool:summarize_order", "parse_ok": true, "action_correct": false}
+{"scenario_id": "s0-0007", "step": 14, "gold": "tool:summarize_order", "pred": "tool:summarize_order", "parse_ok": true, "action_correct": true, "args_correct": true}
+{"scenario_id": "s0-0007", "step": 16, "gold": "text", "pred": "text", "parse_ok": true, "action_correct": true}
+{"scenario_id": "s0-0007", "step": 18, "gold": "tool:place_order", "pred": "tool:place_order", "parse_ok": true, "action_correct": true, "args_correct": true}
+{"scenario_id": "s0-0007", "step": 20, "gold": "text", "pred": "text", "parse_ok": true, "action_correct": true}
+{"scenario_id": "s0-0025", "step": 2, "gold": "tool:search_catalog", "pred": "tool:search_catalog", "parse_ok": true, "action_correct": true, "args_correct": true}
+{"scenario_id": "s0-0025", "step": 4, "gold": "tool:check_stock", "pred": "tool:check_stock", "parse_ok": true, "action_correct": true, "args_correct": true}
+{"scenario_id": "s0-0025", "step": 6, "gold": "tool:calculate_price", "pred": "tool:calculate_price", "parse_ok": true, "action_correct": true, "args_correct": true}
+{"scenario_id": "s0-0025", "step": 8, "gold": "text", "pred": "text", "parse_ok": true, "action_correct": true}
+{"scenario_id": "s0-0025", "step": 10, "gold": "tool:update_order", "pred": "tool:update_order", "parse_ok": true, "action_correct": true, "args_correct": true, "slots": [4, 4]}
+{"scenario_id": "s0-0025", "step": 12, "gold": "tool:summarize_order", "pred": "tool:summarize_order", "parse_ok": true, "action_correct": true, "args_correct": true}
+{"scenario_id": "s0-0025", "step": 14, "gold": "text", "pred": "text", "parse_ok": true, "action_correct": true}
+{"scenario_id": "s0-0025", "step": 16, "gold": "tool:place_order", "pred": "tool:place_order", "parse_ok": true, "action_correct": true, "args_correct": true}
+{"scenario_id": "s0-0025", "step": 18, "gold": "text", "pred": "text", "parse_ok": true, "action_correct": true}
+{"scenario_id": "s0-0045", "step": 2, "gold": "tool:search_catalog", "pred": "tool:search_catalog", "parse_ok": true, "action_correct": true, "args_correct": true}
+{"scenario_id": "s0-0045", "step": 4, "gold": "tool:check_stock", "pred": "tool:check_stock", "parse_ok": true, "action_correct": true, "args_correct": true}
+{"scenario_id": "s0-0045", "step": 6, "gold": "tool:calculate_price", "pred": "tool:calculate_price", "parse_ok": true, "action_correct": true, "args_correct": true}
+{"scenario_id": "s0-0045", "step": 8, "gold": "text", "pred": "text", "parse_ok": true, "action_correct": true}
+{"scenario_id": "s0-0045", "step": 10, "gold": "text", "pred": "tool:calculate_price", "parse_ok": true, "action_correct": false}
+{"scenario_id": "s0-0045", "step": 12, "gold": "text", "pred": "text", "parse_ok": true, "action_correct": true}
+{"scenario_id": "s0-0045", "step": 14, "gold": "text", "pred": "text", "parse_ok": true, "action_correct": true}
+{"scenario_id": "s0-0044", "step": 2, "gold": "tool:search_catalog", "pred": "tool:search_catalog", "parse_ok": true, "action_correct": true, "args_correct": true}
+{"scenario_id": "s0-0044", "step": 5, "gold": "tool:check_stock", "pred": "tool:check_stock", "parse_ok": true, "action_correct": true, "args_correct": true}
+{"scenario_id": "s0-0044", "step": 8, "gold": "tool:update_order", "pred": "tool:calculate_price", "parse_ok": true, "action_correct": false}
+{"scenario_id": "s0-0044", "step": 10, "gold": "text", "pred": "text", "parse_ok": true, "action_correct": true}
+{"scenario_id": "s0-0044", "step": 12, "gold": "tool:calculate_price", "pred": "tool:calculate_price", "parse_ok": true, "action_correct": true, "args_correct": false}
+{"scenario_id": "s0-0044", "step": 15, "gold": "text", "pred": "tool:update_order", "parse_ok": true, "action_correct": false}
+{"scenario_id": "s0-0044", "step": 17, "gold": "tool:summarize_order", "pred": "tool:summarize_order", "parse_ok": true, "action_correct": true, "args_correct": true}
+{"scenario_id": "s0-0044", "step": 19, "gold": "text", "pred": "text", "parse_ok": true, "action_correct": true}
+{"scenario_id": "s0-0044", "step": 21, "gold": "tool:place_order", "pred": "tool:place_order", "parse_ok": true, "action_correct": true, "args_correct": true}
+{"scenario_id": "s0-0044", "step": 23, "gold": "text", "pred": "text", "parse_ok": true, "action_correct": true}

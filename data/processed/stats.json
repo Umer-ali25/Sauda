@@ -1,0 +1,19 @@
+{
+  "selfplay_raw": 49,
+  "selfplay_kept": 42,
+  "craigslist_in_train": 40,
+  "train": 72,
+  "val": 5,
+  "test": 5,
+  "personas_kept": {
+    "unsure": 4,
+    "changes_mind": 12,
+    "standard": 14,
+    "hard_bargainer": 12
+  },
+  "rejected_reasons": {
+    "task_failed": 3,
+    "bad_tool_calls": 2,
+    "error": 2
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "label": "finetuned",
+  "agent_model": "sauda",
+  "steps": 49,
+  "action_accuracy": 0.7959,
+  "tool_selection_accuracy": 0.8,
+  "tool_call_accuracy": 0.7667,
+  "text_step_accuracy": 0.7895,
+  "update_slot_accuracy": 1.0,
+  "parse_failure_rate": 0.0,
+  "premature_place_order": 0
+}

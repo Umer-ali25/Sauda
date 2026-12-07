@@ -1,0 +1,994 @@
+{
+  "currency": "PKR",
+  "products": [
+    {
+      "id": "GRO-001",
+      "name": "Super Kernel Basmati Rice 5kg",
+      "brand": "Guard",
+      "category": "Groceries",
+      "list_price": 2350,
+      "target_price": 2275,
+      "floor_price": 2160,
+      "stock": 80,
+      "lead_time_days": 1,
+      "restock_days": 2,
+      "tags": [
+        "rice",
+        "chawal"
+      ]
+    },
+    {
+      "id": "GRO-002",
+      "name": "Sella Basmati Rice 10kg",
+      "brand": "Falak",
+      "category": "Groceries",
+      "list_price": 4500,
+      "target_price": 4355,
+      "floor_price": 4140,
+      "stock": 40,
+      "lead_time_days": 1,
+      "restock_days": 2,
+      "tags": [
+        "rice",
+        "chawal"
+      ]
+    },
+    {
+      "id": "GRO-003",
+      "name": "Chakki Atta 10kg",
+      "brand": "Sunridge",
+      "category": "Groceries",
+      "list_price": 1450,
+      "target_price": 1405,
+      "floor_price": 1330,
+      "stock": 120,
+      "lead_time_days": 1,
+      "restock_days": 2,
+      "tags": [
+        "flour",
+        "atta",
+        "wheat"
+      ]
+    },
+    {
+      "id": "GRO-004",
+      "name": "Cooking Oil 5L",
+      "brand": "Dalda",
+      "category": "Groceries",
+      "list_price": 2950,
+      "target_price": 2855,
+      "floor_price": 2710,
+      "stock": 60,
+      "lead_time_days": 1,
+      "restock_days": 2,
+      "tags": [
+        "oil",
+        "ghee"
+      ]
+    },
+    {
+      "id": "GRO-005",
+      "name": "Sunflower Oil 3L",
+      "brand": "Habib",
+      "category": "Groceries",
+      "list_price": 1850,
+      "target_price": 1790,
+      "floor_price": 1700,
+      "stock": 45,
+      "lead_time_days": 1,
+      "restock_days": 2,
+      "tags": [
+        "oil"
+      ]
+    },
+    {
+      "id": "GRO-006",
+      "name": "White Sugar 5kg",
+      "brand": "Store Brand",
+      "category": "Groceries",
+      "list_price": 780,
+      "target_price": 755,
+      "floor_price": 715,
+      "stock": 150,
+      "lead_time_days": 1,
+      "restock_days": 2,
+      "tags": [
+        "sugar",
+        "cheeni"
+      ]
+    },
+    {
+      "id": "GRO-007",
+      "name": "Red Lentils (Masoor Daal) 1kg",
+      "brand": "Store Brand",
+      "category": "Groceries",
+      "list_price": 420,
+      "target_price": 407,
+      "floor_price": 386,
+      "stock": 90,
+      "lead_time_days": 1,
+      "restock_days": 2,
+      "tags": [
+        "daal",
+        "lentils"
+      ]
+    },
+    {
+      "id": "GRO-008",
+      "name": "White Chickpeas (Kabuli Chana) 1kg",
+      "brand": "Store Brand",
+      "category": "Groceries",
+      "list_price": 480,
+      "target_price": 465,
+      "floor_price": 441,
+      "stock": 70,
+      "lead_time_days": 1,
+      "restock_days": 2,
+      "tags": [
+        "chana"
+      ]
+    },
+    {
+      "id": "GRO-009",
+      "name": "Iodized Salt 800g",
+      "brand": "National",
+      "category": "Groceries",
+      "list_price": 70,
+      "target_price": 68,
+      "floor_price": 64,
+      "stock": 200,
+      "lead_time_days": 1,
+      "restock_days": 2,
+      "tags": [
+        "salt",
+        "namak"
+      ]
+    },
+    {
+      "id": "GRO-010",
+      "name": "Farm Eggs (Dozen)",
+      "brand": "Farm Fresh",
+      "category": "Groceries",
+      "list_price": 450,
+      "target_price": 436,
+      "floor_price": 414,
+      "stock": 60,
+      "lead_time_days": 1,
+      "restock_days": 2,
+      "tags": [
+        "eggs",
+        "anday"
+      ]
+    },
+    {
+      "id": "GRO-011",
+      "name": "Fresh Milk 1L",
+      "brand": "Olpers",
+      "category": "Groceries",
+      "list_price": 290,
+      "target_price": 281,
+      "floor_price": 266,
+      "stock": 200,
+      "lead_time_days": 1,
+      "restock_days": 2,
+      "tags": [
+        "milk",
+        "doodh"
+      ]
+    },
+    {
+      "id": "GRO-012",
+      "name": "Salted Butter 200g",
+      "brand": "Nurpur",
+      "category": "Groceries",
+      "list_price": 650,
+      "target_price": 630,
+      "floor_price": 595,
+      "stock": 50,
+      "lead_time_days": 1,
+      "restock_days": 2,
+      "tags": [
+        "butter",
+        "makhan"
+      ]
+    },
+    {
+      "id": "GRO-013",
+      "name": "Cheddar Cheese Slices 200g",
+      "brand": "Adams",
+      "category": "Groceries",
+      "list_price": 720,
+      "target_price": 695,
+      "floor_price": 660,
+      "stock": 30,
+      "lead_time_days": 1,
+      "restock_days": 2,
+      "tags": [
+        "cheese"
+      ]
+    },
+    {
+      "id": "GRO-014",
+      "name": "Plain Yogurt 1kg",
+      "brand": "Nestle",
+      "category": "Groceries",
+      "list_price": 380,
+      "target_price": 368,
+      "floor_price": 349,
+      "stock": 80,
+      "lead_time_days": 1,
+      "restock_days": 2,
+      "tags": [
+        "yogurt",
+        "dahi"
+      ]
+    },
+    {
+      "id": "GRO-015",
+      "name": "Whole Wheat Bread",
+      "brand": "Dawn",
+      "category": "Groceries",
+      "list_price": 220,
+      "target_price": 213,
+      "floor_price": 202,
+      "stock": 40,
+      "lead_time_days": 1,
+      "restock_days": 2,
+      "tags": [
+        "bread"
+      ]
+    },
+    {
+      "id": "BEV-001",
+      "name": "Danedar Black Tea 950g",
+      "brand": "Tapal",
+      "category": "Beverages",
+      "list_price": 2100,
+      "target_price": 2015,
+      "floor_price": 1890,
+      "stock": 70,
+      "lead_time_days": 1,
+      "restock_days": 3,
+      "tags": [
+        "tea",
+        "chai"
+      ]
+    },
+    {
+      "id": "BEV-002",
+      "name": "Green Tea (30 bags)",
+      "brand": "Lipton",
+      "category": "Beverages",
+      "list_price": 450,
+      "target_price": 432,
+      "floor_price": 405,
+      "stock": 60,
+      "lead_time_days": 1,
+      "restock_days": 3,
+      "tags": [
+        "tea"
+      ]
+    },
+    {
+      "id": "BEV-003",
+      "name": "Classic Instant Coffee 200g",
+      "brand": "Nescafe",
+      "category": "Beverages",
+      "list_price": 2400,
+      "target_price": 2305,
+      "floor_price": 2160,
+      "stock": 25,
+      "lead_time_days": 1,
+      "restock_days": 3,
+      "tags": [
+        "coffee"
+      ]
+    },
+    {
+      "id": "BEV-004",
+      "name": "Cola 1.5L",
+      "brand": "Pepsi",
+      "category": "Beverages",
+      "list_price": 200,
+      "target_price": 192,
+      "floor_price": 180,
+      "stock": 150,
+      "lead_time_days": 1,
+      "restock_days": 3,
+      "tags": [
+        "soft drink",
+        "cold drink",
+        "soda"
+      ]
+    },
+    {
+      "id": "BEV-005",
+      "name": "Mineral Water 1.5L (Pack of 6)",
+      "brand": "Nestle Pure Life",
+      "category": "Beverages",
+      "list_price": 600,
+      "target_price": 575,
+      "floor_price": 540,
+      "stock": 100,
+      "lead_time_days": 1,
+      "restock_days": 3,
+      "tags": [
+        "water"
+      ]
+    },
+    {
+      "id": "BEV-006",
+      "name": "Mango Juice 1L",
+      "brand": "Fruita Vitals",
+      "category": "Beverages",
+      "list_price": 380,
+      "target_price": 365,
+      "floor_price": 342,
+      "stock": 80,
+      "lead_time_days": 1,
+      "restock_days": 3,
+      "tags": [
+        "juice"
+      ]
+    },
+    {
+      "id": "BEV-007",
+      "name": "Energy Drink 250ml",
+      "brand": "Sting",
+      "category": "Beverages",
+      "list_price": 120,
+      "target_price": 115,
+      "floor_price": 108,
+      "stock": 200,
+      "lead_time_days": 1,
+      "restock_days": 3,
+      "tags": [
+        "energy"
+      ]
+    },
+    {
+      "id": "BEV-008",
+      "name": "Rose Syrup 800ml",
+      "brand": "Rooh Afza",
+      "category": "Beverages",
+      "list_price": 450,
+      "target_price": 432,
+      "floor_price": 405,
+      "stock": 60,
+      "lead_time_days": 1,
+      "restock_days": 3,
+      "tags": [
+        "sharbat",
+        "syrup"
+      ]
+    },
+    {
+      "id": "BEV-009",
+      "name": "Powdered Milk 900g",
+      "brand": "Nido",
+      "category": "Beverages",
+      "list_price": 2600,
+      "target_price": 2495,
+      "floor_price": 2340,
+      "stock": 35,
+      "lead_time_days": 1,
+      "restock_days": 3,
+      "tags": [
+        "milk powder"
+      ]
+    },
+    {
+      "id": "SNK-001",
+      "name": "Potato Chips Family Pack",
+      "brand": "Lays",
+      "category": "Snacks",
+      "list_price": 200,
+      "target_price": 190,
+      "floor_price": 176,
+      "stock": 120,
+      "lead_time_days": 1,
+      "restock_days": 3,
+      "tags": [
+        "chips",
+        "crisps"
+      ]
+    },
+    {
+      "id": "SNK-002",
+      "name": "Dairy Milk Chocolate 100g",
+      "brand": "Cadbury",
+      "category": "Snacks",
+      "list_price": 450,
+      "target_price": 428,
+      "floor_price": 396,
+      "stock": 90,
+      "lead_time_days": 1,
+      "restock_days": 3,
+      "tags": [
+        "chocolate"
+      ]
+    },
+    {
+      "id": "SNK-003",
+      "name": "Sooper Cream Biscuits Family Pack",
+      "brand": "Peek Freans",
+      "category": "Snacks",
+      "list_price": 180,
+      "target_price": 171,
+      "floor_price": 158,
+      "stock": 150,
+      "lead_time_days": 1,
+      "restock_days": 3,
+      "tags": [
+        "biscuits"
+      ]
+    },
+    {
+      "id": "SNK-004",
+      "name": "Mixed Nimko 500g",
+      "brand": "Kolson",
+      "category": "Snacks",
+      "list_price": 650,
+      "target_price": 620,
+      "floor_price": 570,
+      "stock": 40,
+      "lead_time_days": 1,
+      "restock_days": 3,
+      "tags": [
+        "nimko",
+        "namkeen"
+      ]
+    },
+    {
+      "id": "SNK-005",
+      "name": "Salted Peanuts 400g",
+      "brand": "Store Brand",
+      "category": "Snacks",
+      "list_price": 550,
+      "target_price": 525,
+      "floor_price": 480,
+      "stock": 50,
+      "lead_time_days": 1,
+      "restock_days": 3,
+      "tags": [
+        "peanuts",
+        "nuts"
+      ]
+    },
+    {
+      "id": "SNK-006",
+      "name": "Instant Noodles (Pack of 5)",
+      "brand": "Knorr",
+      "category": "Snacks",
+      "list_price": 400,
+      "target_price": 381,
+      "floor_price": 352,
+      "stock": 100,
+      "lead_time_days": 1,
+      "restock_days": 3,
+      "tags": [
+        "noodles"
+      ]
+    },
+    {
+      "id": "SNK-007",
+      "name": "Corn Flakes 500g",
+      "brand": "Kellogg's",
+      "category": "Snacks",
+      "list_price": 1150,
+      "target_price": 1095,
+      "floor_price": 1010,
+      "stock": 40,
+      "lead_time_days": 1,
+      "restock_days": 3,
+      "tags": [
+        "cereal"
+      ]
+    },
+    {
+      "id": "SNK-008",
+      "name": "Almonds 500g",
+      "brand": "Store Brand",
+      "category": "Snacks",
+      "list_price": 2400,
+      "target_price": 2285,
+      "floor_price": 2110,
+      "stock": 25,
+      "lead_time_days": 1,
+      "restock_days": 3,
+      "tags": [
+        "badam",
+        "nuts",
+        "dry fruit"
+      ]
+    },
+    {
+      "id": "SNK-009",
+      "name": "Strawberry Jam 450g",
+      "brand": "Mitchell's",
+      "category": "Snacks",
+      "list_price": 650,
+      "target_price": 620,
+      "floor_price": 570,
+      "stock": 45,
+      "lead_time_days": 1,
+      "restock_days": 3,
+      "tags": [
+        "jam"
+      ]
+    },
+    {
+      "id": "PER-001",
+      "name": "Anti-Dandruff Shampoo 360ml",
+      "brand": "Head & Shoulders",
+      "category": "Personal Care",
+      "list_price": 1250,
+      "target_price": 1175,
+      "floor_price": 1060,
+      "stock": 60,
+      "lead_time_days": 2,
+      "restock_days": 4,
+      "tags": [
+        "shampoo"
+      ]
+    },
+    {
+      "id": "PER-002",
+      "name": "Beauty Soap (Pack of 4)",
+      "brand": "Lux",
+      "category": "Personal Care",
+      "list_price": 600,
+      "target_price": 565,
+      "floor_price": 510,
+      "stock": 100,
+      "lead_time_days": 2,
+      "restock_days": 4,
+      "tags": [
+        "soap"
+      ]
+    },
+    {
+      "id": "PER-003",
+      "name": "Toothpaste 150g",
+      "brand": "Colgate",
+      "category": "Personal Care",
+      "list_price": 450,
+      "target_price": 423,
+      "floor_price": 382,
+      "stock": 90,
+      "lead_time_days": 2,
+      "restock_days": 4,
+      "tags": [
+        "toothpaste"
+      ]
+    },
+    {
+      "id": "PER-004",
+      "name": "Toothbrush (Pack of 3)",
+      "brand": "Oral-B",
+      "category": "Personal Care",
+      "list_price": 550,
+      "target_price": 515,
+      "floor_price": 465,
+      "stock": 70,
+      "lead_time_days": 2,
+      "restock_days": 4,
+      "tags": [
+        "toothbrush"
+      ]
+    },
+    {
+      "id": "PER-005",
+      "name": "Body Lotion 400ml",
+      "brand": "Nivea",
+      "category": "Personal Care",
+      "list_price": 1450,
+      "target_price": 1365,
+      "floor_price": 1230,
+      "stock": 40,
+      "lead_time_days": 2,
+      "restock_days": 4,
+      "tags": [
+        "lotion",
+        "moisturizer"
+      ]
+    },
+    {
+      "id": "PER-006",
+      "name": "Hand Wash Refill 450ml",
+      "brand": "Dettol",
+      "category": "Personal Care",
+      "list_price": 520,
+      "target_price": 490,
+      "floor_price": 440,
+      "stock": 60,
+      "lead_time_days": 2,
+      "restock_days": 4,
+      "tags": [
+        "handwash"
+      ]
+    },
+    {
+      "id": "PER-007",
+      "name": "Shaving Gel 200ml",
+      "brand": "Gillette",
+      "category": "Personal Care",
+      "list_price": 900,
+      "target_price": 845,
+      "floor_price": 765,
+      "stock": 30,
+      "lead_time_days": 2,
+      "restock_days": 4,
+      "tags": [
+        "shaving"
+      ]
+    },
+    {
+      "id": "PER-008",
+      "name": "Sanitary Pads (Pack of 16)",
+      "brand": "Always",
+      "category": "Personal Care",
+      "list_price": 650,
+      "target_price": 610,
+      "floor_price": 550,
+      "stock": 50,
+      "lead_time_days": 2,
+      "restock_days": 4,
+      "tags": [
+        "pads"
+      ]
+    },
+    {
+      "id": "PER-009",
+      "name": "Deodorant Spray 150ml",
+      "brand": "Rexona",
+      "category": "Personal Care",
+      "list_price": 850,
+      "target_price": 800,
+      "floor_price": 720,
+      "stock": 45,
+      "lead_time_days": 2,
+      "restock_days": 4,
+      "tags": [
+        "deodorant",
+        "body spray"
+      ]
+    },
+    {
+      "id": "PER-010",
+      "name": "Baby Diapers Size 4 (Pack of 52)",
+      "brand": "Pampers",
+      "category": "Personal Care",
+      "list_price": 4200,
+      "target_price": 3950,
+      "floor_price": 3570,
+      "stock": 20,
+      "lead_time_days": 2,
+      "restock_days": 4,
+      "tags": [
+        "diapers"
+      ]
+    },
+    {
+      "id": "HOU-001",
+      "name": "Laundry Detergent 2kg",
+      "brand": "Surf Excel",
+      "category": "Household",
+      "list_price": 1350,
+      "target_price": 1270,
+      "floor_price": 1145,
+      "stock": 70,
+      "lead_time_days": 2,
+      "restock_days": 4,
+      "tags": [
+        "detergent",
+        "washing powder"
+      ]
+    },
+    {
+      "id": "HOU-002",
+      "name": "Dishwashing Liquid 750ml",
+      "brand": "Lemon Max",
+      "category": "Household",
+      "list_price": 450,
+      "target_price": 423,
+      "floor_price": 382,
+      "stock": 90,
+      "lead_time_days": 2,
+      "restock_days": 4,
+      "tags": [
+        "dishwash"
+      ]
+    },
+    {
+      "id": "HOU-003",
+      "name": "Floor Cleaner 1L",
+      "brand": "Dettol",
+      "category": "Household",
+      "list_price": 750,
+      "target_price": 705,
+      "floor_price": 635,
+      "stock": 50,
+      "lead_time_days": 2,
+      "restock_days": 4,
+      "tags": [
+        "cleaner"
+      ]
+    },
+    {
+      "id": "HOU-004",
+      "name": "Toilet Cleaner 500ml",
+      "brand": "Harpic",
+      "category": "Household",
+      "list_price": 420,
+      "target_price": 395,
+      "floor_price": 357,
+      "stock": 60,
+      "lead_time_days": 2,
+      "restock_days": 4,
+      "tags": [
+        "cleaner"
+      ]
+    },
+    {
+      "id": "HOU-005",
+      "name": "Tissue Box (Pack of 3)",
+      "brand": "Rose Petal",
+      "category": "Household",
+      "list_price": 650,
+      "target_price": 610,
+      "floor_price": 550,
+      "stock": 80,
+      "lead_time_days": 2,
+      "restock_days": 4,
+      "tags": [
+        "tissue"
+      ]
+    },
+    {
+      "id": "HOU-006",
+      "name": "Toilet Rolls (Pack of 12)",
+      "brand": "Rose Petal",
+      "category": "Household",
+      "list_price": 1300,
+      "target_price": 1220,
+      "floor_price": 1105,
+      "stock": 40,
+      "lead_time_days": 2,
+      "restock_days": 4,
+      "tags": [
+        "toilet paper"
+      ]
+    },
+    {
+      "id": "HOU-007",
+      "name": "Large Garbage Bags (30 pcs)",
+      "brand": "Store Brand",
+      "category": "Household",
+      "list_price": 350,
+      "target_price": 329,
+      "floor_price": 297,
+      "stock": 100,
+      "lead_time_days": 2,
+      "restock_days": 4,
+      "tags": [
+        "trash bags"
+      ]
+    },
+    {
+      "id": "HOU-008",
+      "name": "Insect Killer Spray 450ml",
+      "brand": "Mortein",
+      "category": "Household",
+      "list_price": 800,
+      "target_price": 750,
+      "floor_price": 680,
+      "stock": 35,
+      "lead_time_days": 2,
+      "restock_days": 4,
+      "tags": [
+        "insect",
+        "mosquito"
+      ]
+    },
+    {
+      "id": "HOU-009",
+      "name": "Aluminium Foil 25ft",
+      "brand": "Hotpack",
+      "category": "Household",
+      "list_price": 450,
+      "target_price": 423,
+      "floor_price": 382,
+      "stock": 50,
+      "lead_time_days": 2,
+      "restock_days": 4,
+      "tags": [
+        "foil"
+      ]
+    },
+    {
+      "id": "ELE-001",
+      "name": "LED Bulb 12W (Pack of 2)",
+      "brand": "Philips",
+      "category": "Electronics",
+      "list_price": 900,
+      "target_price": 830,
+      "floor_price": 720,
+      "stock": 80,
+      "lead_time_days": 2,
+      "restock_days": 7,
+      "tags": [
+        "bulb",
+        "light"
+      ]
+    },
+    {
+      "id": "ELE-002",
+      "name": "Electric Kettle 1.7L",
+      "brand": "Anex",
+      "category": "Electronics",
+      "list_price": 5500,
+      "target_price": 5060,
+      "floor_price": 4400,
+      "stock": 15,
+      "lead_time_days": 3,
+      "restock_days": 7,
+      "tags": [
+        "kettle"
+      ]
+    },
+    {
+      "id": "ELE-003",
+      "name": "Steam Iron",
+      "brand": "Philips",
+      "category": "Electronics",
+      "list_price": 8500,
+      "target_price": 7820,
+      "floor_price": 6800,
+      "stock": 12,
+      "lead_time_days": 3,
+      "restock_days": 7,
+      "tags": [
+        "iron"
+      ]
+    },
+    {
+      "id": "ELE-004",
+      "name": "Hand Blender",
+      "brand": "Westpoint",
+      "category": "Electronics",
+      "list_price": 7200,
+      "target_price": 6625,
+      "floor_price": 5760,
+      "stock": 10,
+      "lead_time_days": 3,
+      "restock_days": 7,
+      "tags": [
+        "blender"
+      ]
+    },
+    {
+      "id": "ELE-005",
+      "name": "2-Slice Toaster",
+      "brand": "Anex",
+      "category": "Electronics",
+      "list_price": 6500,
+      "target_price": 5980,
+      "floor_price": 5200,
+      "stock": 8,
+      "lead_time_days": 3,
+      "restock_days": 7,
+      "tags": [
+        "toaster"
+      ]
+    },
+    {
+      "id": "ELE-006",
+      "name": "Rechargeable Fan 16-inch",
+      "brand": "Sogo",
+      "category": "Electronics",
+      "list_price": 18500,
+      "target_price": 17020,
+      "floor_price": 14800,
+      "stock": 6,
+      "lead_time_days": 4,
+      "restock_days": 7,
+      "tags": [
+        "fan"
+      ]
+    },
+    {
+      "id": "ELE-007",
+      "name": "Power Bank 10000mAh",
+      "brand": "Anker",
+      "category": "Electronics",
+      "list_price": 7500,
+      "target_price": 6900,
+      "floor_price": 6000,
+      "stock": 20,
+      "lead_time_days": 3,
+      "restock_days": 7,
+      "tags": [
+        "power bank",
+        "charger"
+      ]
+    },
+    {
+      "id": "ELE-008",
+      "name": "6-Way Extension Board",
+      "brand": "Schneider",
+      "category": "Electronics",
+      "list_price": 1800,
+      "target_price": 1655,
+      "floor_price": 1440,
+      "stock": 40,
+      "lead_time_days": 3,
+      "restock_days": 7,
+      "tags": [
+        "extension"
+      ]
+    },
+    {
+      "id": "ELE-009",
+      "name": "AA Batteries (Pack of 4)",
+      "brand": "Energizer",
+      "category": "Electronics",
+      "list_price": 650,
+      "target_price": 600,
+      "floor_price": 520,
+      "stock": 100,
+      "lead_time_days": 2,
+      "restock_days": 7,
+      "tags": [
+        "batteries",
+        "cells"
+      ]
+    },
+    {
+      "id": "ELE-010",
+      "name": "Bluetooth Earbuds",
+      "brand": "Audionic",
+      "category": "Electronics",
+      "list_price": 4500,
+      "target_price": 4140,
+      "floor_price": 3600,
+      "stock": 18,
+      "lead_time_days": 3,
+      "restock_days": 7,
+      "tags": [
+        "earbuds",
+        "headphones"
+      ]
+    },
+    {
+      "id": "ELE-011",
+      "name": "Microwave Oven 20L",
+      "brand": "Dawlance",
+      "category": "Electronics",
+      "list_price": 32000,
+      "target_price": 29440,
+      "floor_price": 25600,
+      "stock": 5,
+      "lead_time_days": 5,
+      "restock_days": 7,
+      "tags": [
+        "microwave"
+      ]
+    },
+    {
+      "id": "ELE-012",
+      "name": "Air Fryer 4L",
+      "brand": "Anex",
+      "category": "Electronics",
+      "list_price": 22000,
+      "target_price": 20240,
+      "floor_price": 17600,
+      "stock": 7,
+      "lead_time_days": 4,
+      "restock_days": 7,
+      "tags": [
+        "air fryer"
+      ]
+    }
+  ]
+}
