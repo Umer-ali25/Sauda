@@ -9,6 +9,7 @@ before the message reaches the agent:
 """
 
 import re
+import time
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
 
@@ -83,12 +84,33 @@ what to fix and do not add the tag.
 of a message, and never in any other situation."""
 
 
+_RETRYABLE_STATUS = {429, 500, 502, 503, 504}  # rate limit, or the server temporarily unavailable
+
+
+def is_rate_limit(exc: Exception) -> bool:
+    """True for an HTTP 429 / rate-limit error from any OpenAI-compatible client."""
+    return getattr(exc, "status_code", None) == 429 or type(exc).__name__ == "RateLimitError"
+
+
+def is_retryable(exc: Exception) -> bool:
+    """True for errors that go away by waiting: rate limits, temporary server errors, timeouts."""
+    if is_rate_limit(exc) or getattr(exc, "status_code", None) in _RETRYABLE_STATUS:
+        return True
+    return type(exc).__name__ in ("APITimeoutError", "APIConnectionError")  # network hiccups
+
+
 def split_tags(text: str) -> tuple[str, set[str]]:
     tags = set(_TAG_RE.findall(text))
     return _TAG_RE.sub("", text).strip(), tags
 
 
 class CustomerSim:
+    # Seconds to wait before each retry when the customer model is rate-limited (HTTP 429) or
+    # temporarily unavailable (HTTP 5xx, e.g. 503 "overloaded"). These are problems of the test
+    # setup, not of the agent, so the episode waits instead of ending in an error.
+    retry_waits: tuple[float, ...] = (30, 60, 90, 120)
+    sleep = staticmethod(time.sleep)
+
     def __init__(self, llm, scenario: Scenario) -> None:
         self.llm = llm
         self.scenario = scenario
@@ -99,7 +121,17 @@ class CustomerSim:
             self.history.append(HumanMessage("(The chat just opened. Send your first message.)"))
         else:
             self.history.append(HumanMessage(agent_reply or "(no reply)"))
-        raw = self.llm.invoke(self.history)
+        raw = self._invoke_with_retry()
         content = raw.content if isinstance(raw.content, str) else str(raw.content)
         self.history.append(AIMessage(content))
         return split_tags(content)
+
+    def _invoke_with_retry(self):
+        for wait in (*self.retry_waits, None):
+            try:
+                return self.llm.invoke(self.history)
+            except Exception as exc:
+                if wait is None or not is_retryable(exc):
+                    raise
+                self.sleep(wait)
+        raise AssertionError("unreachable")

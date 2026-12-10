@@ -1,0 +1,22 @@
+{
+  "selfplay_raw": 412,
+  "selfplay_kept": 282,
+  "craigslist_in_train": 10,
+  "reply_filter": true,
+  "reply_filter_dropped": 10,
+  "train": 224,
+  "val": 34,
+  "test": 34,
+  "personas_kept": {
+    "hard_bargainer": 75,
+    "unsure": 61,
+    "standard": 85,
+    "changes_mind": 61
+  },
+  "rejected_reasons": {
+    "task_failed": 12,
+    "bad_tool_calls": 6,
+    "error": 93,
+    "violation": 42
+  }
+}

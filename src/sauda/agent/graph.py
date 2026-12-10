@@ -26,7 +26,8 @@ from langchain_core.messages import (
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 
-from sauda.agent.reply_check import FALLBACKS, NOTES, check_reply
+from sauda.agent.offer_check import unsaved_offer_note, unsaved_offers
+from sauda.agent.reply_check import FALLBACKS, NOTES, check_reply, summary_this_turn
 from sauda.agent.stages import Stage, stage_of
 from sauda.catalog import get_catalog
 from sauda.prompts import system_prompt
@@ -108,10 +109,26 @@ _NUDGES = {
     "valid JSON arguments, or reply to the customer.",
     "empty_reply": "Your last reply was empty. Reply to the customer or call a tool.",
 }
+# When place_order is hidden, an empty reply often means the model wanted to place the
+# order. Tell it the path that is open instead of only "reply or call a tool".
+_EMPTY_NO_PLACE_NUDGE = (
+    "Your last reply was empty. place_order is not available yet. If the customer agreed to "
+    "new prices, save them with update_order first. Then call summarize_order, show its "
+    "summary to the customer exactly and ask them to confirm. place_order becomes available "
+    "after they confirm."
+)
+_CAPPED_NUDGE = (
+    "You cannot call any more tools in this turn. Reply to the customer now in plain text."
+)
 
 
 def build_graph(llm: Any, runner: ToolRunner):
     llm_with_tools = llm.bind_tools(TOOL_SCHEMAS)
+    # place_order is offered only once a summary of the current order was shown and the
+    # customer replied to it (stage "confirmation"); before that the model cannot call it.
+    llm_without_place = llm.bind_tools(
+        [t for t in TOOL_SCHEMAS if t["function"]["name"] != "place_order"]
+    )
 
     def ingest(state: AgentState) -> dict:
         session = state["session"].model_copy(deep=True)
@@ -121,7 +138,9 @@ def build_graph(llm: Any, runner: ToolRunner):
     def agent(state: AgentState) -> dict:
         session = state["session"].model_copy(deep=True)
         # After too many tool rounds, call the model without tools to force a reply.
-        model = llm_with_tools if state["tool_rounds"] < MAX_TOOL_ROUNDS else llm
+        capped = state["tool_rounds"] >= MAX_TOOL_ROUNDS
+        can_place = stage_of(session) == "confirmation"
+        model = llm if capped else (llm_with_tools if can_place else llm_without_place)
         history: list[BaseMessage] = [
             SystemMessage(system_prompt(session.today)),
             *state["messages"],
@@ -130,6 +149,11 @@ def build_graph(llm: Any, runner: ToolRunner):
         reply_issue: str | None = None
         for _ in range(MAX_RETRIES + 1):
             ai = repair_tool_calls(model.invoke(history + nudges))
+            if capped and (ai.tool_calls or ai.invalid_tool_calls):
+                # The model may still write tool calls as text after the cap. Drop them, or
+                # the tools loop never ends and LangGraph stops with a recursion error.
+                text = ai.content if isinstance(ai.content, str) else ""
+                ai = AIMessage(content=_TOOL_CALL_RE.sub("", text).strip(), id=ai.id)
             problem = diagnose(ai)
             if problem is None:
                 # Check what the reply says before it reaches the customer.
@@ -158,8 +182,20 @@ def build_graph(llm: Any, runner: ToolRunner):
                     result={},
                 )
             )
-            nudges = [HumanMessage(f"(System note, not from the customer: {_NUDGES[problem]})")]
-        fallback = AIMessage(content=FALLBACKS.get(reply_issue or "", FALLBACK_REPLY))
+            if capped and problem == "empty_reply":
+                note = _CAPPED_NUDGE
+            elif problem == "empty_reply" and not can_place:
+                note = _EMPTY_NO_PLACE_NUDGE
+            else:
+                note = _NUDGES[problem]
+            nudges = [HumanMessage(f"(System note, not from the customer: {note})")]
+        summary = summary_this_turn(session)
+        if reply_issue == "reply_summary_mismatch" and summary:
+            # Show the real summary rather than a canned line.
+            text = f"Here is your order summary:\n\n{summary}\n\nShall I place this order?"
+        else:
+            text = FALLBACKS.get(reply_issue or "", FALLBACK_REPLY)
+        fallback = AIMessage(content=text)
         return {"messages": [fallback], "session": session, "stage": stage_of(session)}
 
     def tools(state: AgentState) -> dict:
@@ -167,7 +203,20 @@ def build_graph(llm: Any, runner: ToolRunner):
         session = state["session"].model_copy(deep=True)
         results = []
         for call in ai.tool_calls:
-            result = runner.run(session, call["name"], _parse_args(call["args"]))
+            result = _hold_summary(call["name"], state["messages"], session)
+            not_offered = call["name"] == "place_order" and stage_of(session) != "confirmation"
+            if result is None and not_offered:
+                # Not offered at this stage (e.g. written as text): logged, but never run.
+                result = {
+                    "error": "place_order is not available yet: call summarize_order, show the "
+                    "summary to the customer and wait for their confirmation."
+                }
+                session.events.append(
+                    ToolEvent(turn=session.user_turns, name="place_order", args={}, ok=False,
+                              error_type="unavailable", result=result)
+                )
+            if result is None:
+                result = runner.run(session, call["name"], _parse_args(call["args"]))
             results.append(
                 ToolMessage(
                     content=json.dumps(result, ensure_ascii=False),
@@ -181,6 +230,30 @@ def build_graph(llm: Any, runner: ToolRunner):
             "tool_rounds": state["tool_rounds"] + 1,
             "stage": stage_of(session),
         }
+
+    def _hold_summary(name: str, messages: list, session: Session) -> dict | None:
+        """Hold back summarize_order once per turn if an offered price was not saved."""
+        if name != "summarize_order":
+            return None
+        already = any(
+            e.turn == session.user_turns and e.error_type == "price_not_saved"
+            for e in session.events
+        )
+        unsaved = [] if already else unsaved_offers(messages, session, runner.catalog)
+        if not unsaved:
+            return None
+        result = {"error": unsaved_offer_note(unsaved)}
+        session.events.append(
+            ToolEvent(
+                turn=session.user_turns,
+                name=name,
+                args={},
+                ok=False,
+                error_type="price_not_saved",  # not a bad call: the model did nothing invalid
+                result=result,
+            )
+        )
+        return result
 
     def route(state: AgentState) -> str:
         last = state["messages"][-1]

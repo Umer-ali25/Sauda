@@ -58,7 +58,9 @@ def test_calculate_price_flags_out_of_range_offer(runner, session):
     )
     line = result["lines"][0]
     assert line["within_limits"] is False
-    assert line["lowest_allowed_unit_price"] == floor
+    # The floor and target stay inside the tools; the agent only gets the next offer.
+    assert "lowest_allowed_unit_price" not in line and "seller_target_unit_price" not in line
+    assert line["suggested_offer_unit_price"] >= floor
     assert session.violations == []  # pricing a hypothetical is not a violation
 
 
@@ -170,3 +172,68 @@ def test_happy_path_places_order_once(runner, session):
     assert len(runner.store.records) == 1
     assert "error" in runner.run(session, "place_order", {})
     assert session.violations == []
+
+
+# --- 2026-12-10, fix D: a placed order is final -----------------------------------------------
+def test_placed_order_cannot_be_changed_or_summarized_again(runner, session):
+    runner.run(session, "update_order", {"items": [{"product_id": EGGS, "quantity": 2}],
+                                         "delivery_date": "2026-12-03"})
+    runner.run(session, "summarize_order", {})
+    session.user_turns += 1  # the customer replied to the summary
+    assert "order_id" in runner.run(session, "place_order", {})
+    changed = runner.run(session, "update_order", {"items": [{"product_id": EGGS, "quantity": 3}]})
+    assert "already placed" in changed["error"]
+    assert "already placed" in runner.run(session, "summarize_order", {})["error"]
+    assert session.order.items[0].quantity == 2
+
+
+# --- 2026-12-10: suggested next offer in calculate_price -------------------------------------
+def offers_for(runner, session, product_id, quantity, rounds):
+    out = []
+    for _ in range(rounds):
+        res = runner.run(session, "calculate_price",
+                         {"items": [{"product_id": product_id, "quantity": quantity}]})
+        out.append(res["lines"][0]["suggested_offer_unit_price"])
+    return out
+
+
+def test_suggested_offer_steps_from_target_to_floor(runner, session):
+    p = get_catalog().get(EGGS)  # target 436, floor 414
+    offers = offers_for(runner, session, EGGS, 2, 5)
+    assert offers[0] == p.target_price
+    assert offers[-1] == offers[-2] == p.floor_price
+    assert offers == sorted(offers, reverse=True)
+    assert all(o % 5 == 0 for o in offers[1:3])
+    assert all(p.floor_price <= o <= p.target_price for o in offers)
+
+
+def test_larger_quantities_start_one_step_further(runner, session):
+    p = get_catalog().get(EGGS)
+    first_bulk = offers_for(runner, session, EGGS, 10, 1)[0]
+    assert p.floor_price <= first_bulk < p.target_price
+
+
+def test_rounds_are_counted_per_product(runner, session):
+    offers_for(runner, session, EGGS, 2, 3)
+    kettle_first = offers_for(runner, session, KETTLE, 1, 1)[0]
+    assert kettle_first == get_catalog().get(KETTLE).target_price
+
+
+def test_best_price_flag_and_no_private_prices(runner, session):
+    p = get_catalog().get(EGGS)
+    lines = [
+        runner.run(session, "calculate_price",
+                   {"items": [{"product_id": EGGS, "quantity": 2}]})["lines"][0]
+        for _ in range(4)
+    ]
+    assert [line["is_best_price"] for line in lines] == [False, False, False, True]
+    assert lines[-1]["suggested_offer_unit_price"] == p.floor_price
+    assert all("lowest_allowed_unit_price" not in line for line in lines)
+
+
+def test_changing_a_summarized_order_says_to_summarize_again(runner, session):
+    runner.run(session, "update_order", {"items": [{"product_id": EGGS, "quantity": 2}],
+                                         "delivery_date": "2026-12-03"})
+    runner.run(session, "summarize_order", {})
+    res = runner.run(session, "update_order", {"items": [{"product_id": EGGS, "quantity": 3}]})
+    assert any("Call summarize_order now" in w for w in res["warnings"])

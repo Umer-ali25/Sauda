@@ -7,6 +7,7 @@ from langchain_core.messages import AIMessage
 
 from app import gradio_app as ui
 from sauda.catalog import get_catalog
+from sauda.tools import Violation
 
 TODAY = date(2026, 12, 1)
 PRESET = ui.ModelPreset(ui.BASELINE, "agent", "fake-model")
@@ -57,7 +58,10 @@ FULL_ORDER = [
         ],
     ),
     AIMessage(content="", tool_calls=[call("summarize_order", {})]),
-    AIMessage(content="Here is your summary. Shall I place it?"),
+    AIMessage(  # shows the tool's summary, as the reply check requires
+        content="Here is your summary: Farm Eggs (Dozen) x 2 @ Rs 430 = Rs 860. "
+        "Total: Rs 860 (you save Rs 40). Shall I place it?"
+    ),
     AIMessage(content="", tool_calls=[call("place_order", {})]),
     AIMessage(content="Done! Your order is placed."),
 ]
@@ -278,3 +282,68 @@ def test_results_tables_pick_the_better_model(tmp_path):
     headline = ui.headline_html(results)
     assert "47%" in headline and "80%" in headline
     assert "Task success" not in headline
+
+
+def write_run(reports, label, metrics, episodes=()):
+    run = reports / "runs" / label
+    run.mkdir(parents=True)
+    (run / "metrics.json").write_text(json.dumps(metrics), encoding="utf-8")
+    lines = "".join(json.dumps(e) + "\n" for e in episodes)
+    (run / "episode_metrics.jsonl").write_text(lines, encoding="utf-8")
+
+
+def test_final_results_pool_every_run_of_a_system(tmp_path):
+    assert ui.pooled_results(tmp_path) is None
+    assert ui.final_headline_html(None) == ""
+    base = {"episodes": 25, "task_success": 0.04, "violations": {"place_without_summary": 19}}
+    hard_fail = [{"persona": "hard_bargainer", "task_success": False}]
+    write_run(tmp_path, "baseline_final", base, hard_fail)
+    for label, rate in zip(["v4_harness_a", "v4_harness_b"], [0.48, 0.72], strict=True):
+        write_run(
+            tmp_path,
+            label,
+            {"episodes": 25, "task_success": rate, "violations": {}},
+            [{"persona": "hard_bargainer", "task_success": True}],
+        )
+    pooled = ui.pooled_results(tmp_path)
+    assert list(pooled) == [ui.BASE_SYSTEM, ui.FINAL_SYSTEM]
+    final = pooled[ui.FINAL_SYSTEM]
+    assert final["episodes"] == 50 and abs(final["task_success"] - 0.60) < 1e-9
+    assert final["hard_bargainer"] == 1.0 and final["early_orders"] == 0
+    assert pooled[ui.BASE_SYSTEM]["early_orders"] == 19
+    page = ui.final_results_markdown(pooled)
+    assert "**60%**" in page and "48% / 72%" in page
+    headline = ui.final_headline_html(pooled)
+    assert "4%" in headline and "60%" in headline
+
+
+def test_compare_can_add_the_teacher_as_a_third_agent(tmp_path):
+    presets = {
+        p.label: p
+        for p in (
+            ui.ModelPreset(ui.BASELINE, "agent", "base-model"),
+            ui.ModelPreset(ui.FINETUNED, "agent", "tuned-model"),
+            ui.ModelPreset(ui.GEMINI, "teacher", "teacher-model"),
+        )
+    }
+
+    def factory(preset):
+        return ScriptedLLM([AIMessage(content=f"{preset.model} here.")])
+
+    pair = ui.start_pair(presets, factory, tmp_path, TODAY)
+    assert pair.teacher is None and len(pair.all_sides) == 2
+    pair = ui.start_pair(presets, factory, tmp_path, TODAY, with_teacher=True)
+    ui.compare_send(pair, "hello")
+    assert [ds.chat[-1]["content"] for ds in pair.all_sides] == [
+        "base-model here.",
+        "tuned-model here.",
+        "teacher-model here.",
+    ]
+
+
+def test_reply_check_violations_have_friendly_labels(tmp_path):
+    ds = start(tmp_path, [])
+    ds.conversation.session.violations.append(
+        Violation(kind="reply_reveals_limits", detail="floor is Rs 400", turn=1)
+    )
+    assert "**Revealed floor or target price** (turn 1)" in ui.violations_markdown(ds)

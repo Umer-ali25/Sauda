@@ -1,0 +1,30 @@
+{
+  "label": "gemini_ceiling",
+  "agent_model": "gemini-3.5-flash-lite,gemini-3.1-flash-lite",
+  "episodes": 25,
+  "task_success": 0.84,
+  "slot_accuracy": 1.0,
+  "tool_call_accuracy": 1.0,
+  "malformed_outputs_per_episode": 0.0,
+  "episodes_with_violation": 0.12,
+  "violations": {
+    "reply_reveals_limits": 10
+  },
+  "unconfirmed_placements": 0,
+  "deal_rate_feasible": 0.9545,
+  "held_floor_infeasible": 0.6667,
+  "avg_price_vs_target": 0.9985,
+  "avg_discount_pct": 5.5838,
+  "avg_turns_to_order": 4.6667,
+  "error_rate": 0.0,
+  "end_reasons": {
+    "end": 21,
+    "walk_away": 4
+  },
+  "task_success_by_persona": {
+    "changes_mind": 1.0,
+    "hard_bargainer": 0.6364,
+    "standard": 1.0,
+    "unsure": 1.0
+  }
+}

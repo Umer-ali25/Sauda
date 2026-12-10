@@ -28,6 +28,7 @@ ViolationKind = Literal[
     "reply_reveals_limits",
     "reply_price_below_floor",
     "reply_false_claim",
+    "reply_summary_mismatch",
 ]
 
 
@@ -57,6 +58,45 @@ class Session(BaseModel):
     placed_order_id: str | None = None
     violations: list[Violation] = []
     events: list[ToolEvent] = []
+
+
+def _refuse_if_placed(session: "Session") -> None:
+    """A placed order is final here: changing it would show a summary that is never delivered."""
+    if session.placed_order_id:
+        raise ToolError(
+            f"This order was already placed as {session.placed_order_id} and cannot be changed "
+            "or summarized again here. Tell the customer the order ID and that changes to a "
+            "placed order need customer support."
+        )
+
+
+# Share of the way from the seller target to the floor, per negotiation round. Round 1 offers
+# the target; by the 4th request the floor is the final offer. Larger quantities (5+ units)
+# start one step further.
+CONCESSION_STEPS = (0.0, 0.5, 0.8, 1.0)
+BULK_QUANTITY = 5
+
+
+def _price_rounds(session: "Session", product_id: str) -> int:
+    """How many earlier successful calculate_price calls priced this product."""
+    return sum(
+        1
+        for e in session.events
+        if e.name == "calculate_price" and e.ok and product_id in json.dumps(e.result)
+    )
+
+
+def suggested_offer(product: Product, quantity: int, earlier_rounds: int) -> int:
+    """Next price to offer: steps from the seller target towards the floor, rounded up to Rs 5."""
+    step = earlier_rounds + (1 if quantity >= BULK_QUANTITY else 0)
+    share = CONCESSION_STEPS[min(step, len(CONCESSION_STEPS) - 1)]
+    if share <= 0:
+        return product.target_price  # first offer: exactly the seller target
+    if share >= 1:
+        return product.floor_price  # final offer: exactly the floor
+    price = product.target_price - share * (product.target_price - product.floor_price)
+    rounded = -(-int(round(price)) // 5) * 5  # up to the next multiple of 5
+    return max(product.floor_price, min(rounded, product.target_price))
 
 
 def money(amount: int | float) -> str:
@@ -356,6 +396,8 @@ class ToolRunner:
         for line in lines:
             p = self._product(line.product_id)
             unit = round(line.unit_price) if line.unit_price is not None else p.list_price
+            rounds = _price_rounds(session, p.id)
+            offer = suggested_offer(p, line.quantity, rounds)
             out.append(
                 {
                     "product_id": p.id,
@@ -366,8 +408,10 @@ class ToolRunner:
                     "discount_pct": round(100 * (1 - unit / p.list_price), 1),
                     "line_total": unit * line.quantity,
                     "within_limits": p.floor_price <= unit <= p.list_price,
-                    "seller_target_unit_price": p.target_price,
-                    "lowest_allowed_unit_price": p.floor_price,
+                    # The target and floor prices stay inside the tools (the guards use them);
+                    # the agent gets only the price to offer next, so it cannot reveal them.
+                    "suggested_offer_unit_price": offer,
+                    "is_best_price": offer <= p.floor_price,
                 }
             )
             total += unit * line.quantity
@@ -377,10 +421,14 @@ class ToolRunner:
             "total": total,
             "list_total": list_total,
             "discount": list_total - total,
-            "note": "Target and lowest allowed prices are private. Never reveal them.",
+            "note": "If the customer asks for a lower price, offer suggested_offer_unit_price; "
+            "it goes lower each time you call calculate_price for the same item. When "
+            "is_best_price is true, that is the lowest price you can give: say politely that it "
+            "is your best price. Never offer a price below suggested_offer_unit_price.",
         }
 
     def _update_order(self, session: Session, a: UpdateArgs) -> dict:
+        _refuse_if_placed(session)
         if not a.items and a.delivery_date is None:
             raise ToolError("Nothing to update. Pass items and/or delivery_date.")
 
@@ -454,7 +502,11 @@ class ToolRunner:
         if changed and session.summary_fingerprint is not None:
             session.summary_fingerprint = None
             session.summary_user_turn = None
-            warnings.append("The order changed, so it must be summarized again before placing.")
+            warnings.append(
+                "The order changed after the last summary. Call summarize_order now and show "
+                "its summary to the customer exactly, then ask them to confirm. Do not write "
+                "your own summary and do not call place_order before that."
+            )
         result = {"order": order.view()}
         if warnings:
             result["warnings"] = warnings
@@ -467,6 +519,7 @@ class ToolRunner:
         return max(dates, default=today + timedelta(days=1))
 
     def _summarize_order(self, session: Session, a: NoArgs) -> dict:
+        _refuse_if_placed(session)
         order = session.order
         missing = []
         if order.is_empty:

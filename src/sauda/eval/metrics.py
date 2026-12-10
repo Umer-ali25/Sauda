@@ -79,6 +79,9 @@ def episode_metrics(ep: Episode, catalog: Catalog | None = None) -> EpisodeMetri
         )
     else:
         success = not placed and not violations
+    # A conversation that crashed is never a success: for a no-deal scenario "no order placed"
+    # would otherwise also be true of a conversation that broke off at the first message.
+    success = success and ep.end_reason != "error"
 
     price_vs_target = discount = None
     if placed and order.items:

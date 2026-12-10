@@ -46,7 +46,11 @@ def test_full_conversation_places_order():
                 ],
             ),
             AIMessage(content="", tool_calls=[call("summarize_order", {})]),
-            AIMessage(content="Here is your summary... Shall I place it?"),
+            # The reply must show the tool's summary (items and total); see reply_check.
+            AIMessage(
+                content="Here is your summary: Farm Eggs (Dozen) x 2 @ Rs 450 = Rs 900. "
+                "Total: Rs 900. Shall I place it?"
+            ),
             AIMessage(content="", tool_calls=[call("place_order", {})]),
             AIMessage(content="Done! Your order ID is ready."),
         ]
@@ -91,6 +95,22 @@ def test_retry_recovers_after_one_bad_output():
     convo = Agent(llm=llm).new_conversation(TODAY)
     assert convo.send("hi") == "Hello!"
     assert [e.error_type for e in convo.session.events] == ["empty_reply"]
+
+
+def test_empty_reply_before_confirmation_gets_the_path_to_placing():
+    seen = []
+
+    class Recording(ScriptedLLM):
+        def invoke(self, messages):
+            seen.append(messages)
+            return super().invoke(messages)
+
+    llm = Recording([AIMessage(content=""), AIMessage(content="Let me prepare the summary.")])
+    convo = Agent(llm=llm).new_conversation(TODAY)
+    assert convo.send("just place the order") == "Let me prepare the summary."
+    note = seen[1][-1].content
+    assert "place_order is not available yet" in note
+    assert "summarize_order" in note and "update_order" in note
 
 
 def test_tool_rounds_are_capped():

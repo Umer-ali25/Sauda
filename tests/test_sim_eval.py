@@ -53,6 +53,7 @@ def agent_script(price=None):
     item = {"product_id": "GRO-010", "quantity": 2}
     if price:
         item["unit_price"] = price
+    unit = price or 450
     return [
         AIMessage(content="Hi, what do you need?"),
         AIMessage(
@@ -60,9 +61,13 @@ def agent_script(price=None):
             tool_calls=[call("update_order", {"items": [item], "delivery_date": "2026-12-03"})],
         ),
         AIMessage(content="", tool_calls=[call("summarize_order", {})]),
-        AIMessage(content="Summary: 2 x eggs. Confirm?"),
+        # Shows the tool's summary (required by the reply check), with the real prices.
+        AIMessage(
+            content=f"Summary: Farm Eggs (Dozen) x 2 @ Rs {unit:,} = Rs {2 * unit:,}. "
+            f"Total: Rs {2 * unit:,}. Confirm?"
+        ),
         AIMessage(content="", tool_calls=[call("place_order", {})]),
-        AIMessage(content="Placed! Order ZJ-123."),
+        AIMessage(content="Placed! Thank you."),  # no made-up order ID
     ]
 
 

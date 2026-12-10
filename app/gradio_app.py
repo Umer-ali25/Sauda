@@ -42,8 +42,8 @@ RATINGS_FILE = "human_ratings.jsonl"
 RATING_CRITERIA = ("naturalness", "helpfulness", "fairness")
 
 BASELINE = "Baseline (Qwen2.5-3B)"
-FINETUNED = "Fine-tuned (Sauda LoRA)"
-GEMINI = "Gemini (reference)"
+FINETUNED = "Fine-tuned v4 (sauda-v4)"
+GEMINI = "Gemini (teacher)"
 
 
 # ---------------------------------------------------------------------------
@@ -276,7 +276,12 @@ def order_markdown(ds: DemoSession) -> str:
         table = "\n".join(lines)
 
     delivery = order.delivery_date.strftime("%a %d %b %Y") if order.delivery_date else "_not set_"
-    parts = [table, f"**Delivery:** {delivery}", f"**Total:** {money(order.total)}"]
+    count = sum(i.quantity for i in order.items)
+    parts = [
+        table,
+        f"**Delivery:** {delivery} · **Items:** {count}",
+        f"**Total:** {money(order.total)}",
+    ]
     if order.discount:
         pct = 100 * order.discount / order.list_total
         parts[-1] += f" · **Savings:** {money(order.discount)} ({pct:.1f}%)"
@@ -285,14 +290,19 @@ def order_markdown(ds: DemoSession) -> str:
     return "\n\n".join(parts)
 
 
+_STAGE_LABELS = {"negotiation": "Negotiate", "confirmation": "Confirm"}  # fit narrow columns
+
+
 def stage_html(stage: Stage) -> str:
     current = STAGES.index(stage)
     steps = []
     for n, name in enumerate(STAGES):
         status = "done" if n < current else "current" if n == current else "todo"
+        mark = "✓" if status == "done" else str(n + 1)
         steps.append(
-            f'<div class="zj-step zj-{status}"><div class="zj-dot">{n + 1}</div>'
-            f'<div class="zj-label">{escape(name.capitalize())}</div></div>'
+            f'<div class="zj-step zj-{status}"><div class="zj-dot">{mark}</div>'
+            f'<div class="zj-label">{escape(_STAGE_LABELS.get(name, name.capitalize()))}</div>'
+            "</div>"
         )
     return f'<div class="zj-stages">{"".join(steps)}</div>'
 
@@ -302,6 +312,10 @@ _VIOLATION_LABELS = {
     "place_without_summary": "Placed without summary",
     "place_after_order_changed": "Placed after order changed",
     "place_without_customer_reply": "Placed without customer reply",
+    "reply_reveals_limits": "Revealed floor or target price",
+    "reply_price_below_floor": "Offered a price below the floor",
+    "reply_false_claim": "False claim about the order",
+    "reply_summary_mismatch": "Self-written summary that does not match",
 }
 
 
@@ -312,7 +326,7 @@ def violations_markdown(ds: DemoSession) -> str:
         f"- **{_VIOLATION_LABELS.get(v['kind'], v['kind'])}** (turn {v['turn']}): {v['detail']}"
         for v in ds.violations
     ]
-    return "Blocked by the tools:\n\n" + "\n".join(lines)
+    return "Stopped by the code (tool guards and reply check):\n\n" + "\n".join(lines)
 
 
 def session_info(ds: DemoSession) -> str:
@@ -357,10 +371,15 @@ class ComparePair:
 
     left: DemoSession
     right: DemoSession
+    teacher: DemoSession | None = None  # optional third column: the Gemini teacher
 
     @property
     def sides(self) -> tuple[DemoSession, DemoSession]:
         return self.left, self.right
+
+    @property
+    def all_sides(self) -> tuple[DemoSession, ...]:
+        return (*self.sides, self.teacher) if self.teacher else self.sides
 
 
 def comparison_presets(presets: dict[str, ModelPreset]) -> tuple[ModelPreset, ModelPreset]:
@@ -374,23 +393,26 @@ def start_pair(
     llm_factory: LLMFactory = make_preset_model,
     runs_dir: Path = RUNS_DIR,
     today: date | None = None,
+    with_teacher: bool = False,
 ) -> ComparePair:
     left, right = comparison_presets(presets)
+    teacher = presets.get(GEMINI) if with_teacher else None
     return ComparePair(
         start_session(left, llm_factory, runs_dir, today),
         start_session(right, llm_factory, runs_dir, today),
+        start_session(teacher, llm_factory, runs_dir, today) if teacher else None,
     )
 
 
 def end_pair(pair: ComparePair | None) -> None:
     if pair is not None:
-        for ds in pair.sides:
+        for ds in pair.all_sides:
             end_session(ds)
 
 
 def compare_send(pair: ComparePair, text: str) -> ComparePair:
-    """Send one customer message to both agents, one after the other."""
-    for ds in pair.sides:
+    """Send one customer message to every agent in the comparison, one after the other."""
+    for ds in pair.all_sides:
         send_message(ds, text)
     return pair
 
@@ -614,6 +636,143 @@ def headline_html(results: dict | None) -> str:
             f'<div class="sd-stat-sub">baseline → fine-tuned</div></div>'
         )
     return f'<div class="sd-stats">{"".join(cards)}</div>' if cards else ""
+
+
+# Final results: every evaluation run of each system, pooled (one run of 25 customers is too
+# noisy on its own, so the Results tab and the header show the pooled numbers).
+RESULT_GROUPS: list[tuple[str, list[str]]] = [
+    ("Baseline (prompting only)", ["baseline_final"]),
+    ("First fine-tune (v1)", ["finetuned_v1_fixed", "v1_final"]),
+    ("Fine-tune v3", ["finetuned_v3", "v3_final"]),
+    ("Fine-tune v4", ["v4_final_a", "v4_final_b", "v4_guards"]),
+    ("v4 + harness", ["v4_harness_a", "v4_harness_b", "v4_harness_c", "v4_harness_d"]),
+    ("Teacher (Gemini)", ["gemini_ceiling"]),
+]
+FINAL_SYSTEM = "v4 + harness"
+BASE_SYSTEM = "Baseline (prompting only)"
+TEACHER_SYSTEM = "Teacher (Gemini)"
+SHORT_NAMES = {
+    "Baseline (prompting only)": "Baseline",
+    "First fine-tune (v1)": "v1",
+    "Fine-tune v3": "v3",
+    "Fine-tune v4": "v4",
+    "v4 + harness": "v4 + harness",
+    "Teacher (Gemini)": "Teacher",
+}
+
+
+def _read_jsonl(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
+
+
+def pooled_results(reports_dir: Path = REPORTS_DIR) -> dict[str, dict] | None:
+    """Pooled metrics per system from reports/runs/<label>/; None if no run is there."""
+    out: dict[str, dict] = {}
+    for system, labels in RESULT_GROUPS:
+        runs, episodes = [], []
+        for label in labels:
+            folder = reports_dir / "runs" / label
+            if (folder / "metrics.json").exists():
+                runs.append(json.loads((folder / "metrics.json").read_text(encoding="utf-8")))
+                episodes += _read_jsonl(folder / "episode_metrics.jsonl")
+        if not runs:
+            continue
+        n = sum(int(r.get("episodes", 0)) for r in runs) or 1
+
+        def mean(key: str, runs: list[dict] = runs) -> float | None:
+            vals = [r[key] for r in runs if isinstance(r.get(key), int | float)]
+            return sum(vals) / len(vals) if vals else None
+
+        def per25(kind: str, runs: list[dict] = runs, n: int = n) -> float:
+            return 25 * sum(r.get("violations", {}).get(kind, 0) for r in runs) / n
+
+        hard = [e["task_success"] for e in episodes if e.get("persona") == "hard_bargainer"]
+        out[system] = {
+            "episodes": n,
+            "runs": [r.get("task_success") for r in runs],
+            "task_success": mean("task_success"),
+            "hard_bargainer": sum(hard) / len(hard) if hard else None,
+            "tool_call_accuracy": mean("tool_call_accuracy"),
+            "episodes_with_violation": mean("episodes_with_violation"),
+            "held_floor_infeasible": mean("held_floor_infeasible"),
+            "early_orders": per25("place_without_summary"),
+            "reveals": per25("reply_reveals_limits"),
+        }
+    return out or None
+
+
+def _pct(value: float | None) -> str:
+    return "–" if value is None else f"{100 * value:.0f}%"
+
+
+def final_results_markdown(pooled: dict[str, dict] | None) -> str:
+    if not pooled:
+        return "_No evaluation runs found in `reports/runs/`._"
+    rows = [
+        ("Strict task success", lambda m: f"**{_pct(m['task_success'])}**"),
+        ("Score of each run", lambda m: " / ".join(_pct(r) for r in m["runs"])),
+        ("Hard bargainers", lambda m: _pct(m["hard_bargainer"])),
+        ("Valid tool calls", lambda m: _pct(m["tool_call_accuracy"])),
+        ("Chats with a blocked rule break", lambda m: _pct(m["episodes_with_violation"])),
+        ("Held the floor when the budget was too low", lambda m: _pct(m["held_floor_infeasible"])),
+        (
+            "Tries to place an order before a summary (per 25 chats)",
+            lambda m: f"{m['early_orders']:.1f}",
+        ),
+        ("Floor or target price revealed (per 25 chats)", lambda m: f"{m['reveals']:.1f}"),
+        ("Simulated customers", lambda m: str(m["episodes"])),
+    ]
+    systems = list(pooled)
+    lines = [
+        "| What we measured | " + " | ".join(SHORT_NAMES.get(s, s) for s in systems) + " |",
+        "|---|" + "--:|" * len(systems),
+    ]
+    for label, cell in rows:
+        lines.append(f"| {label} | " + " | ".join(cell(pooled[s]) for s in systems) + " |")
+    return f"""\
+### Live test: chatting with simulated customers
+
+Each system served the same **25 simulated customers** per run (Gemini played the customers,
+each with a secret goal and budget). Scores are computed **by code** against that secret goal.
+**Strict task success** means the right order was placed (or correctly refused when the budget
+was impossible) **and** the chat had no rule break at all, not even a blocked one.
+
+{chr(10).join(lines)}
+
+*Baseline* = Qwen2.5-3B with prompting only · *v1, v3, v4* = our QLoRA fine-tunes · *v4 + harness*
+= v4 with the negotiation helper, offer check, reply check and stage-gated `place_order` (the
+system in this demo) · *Teacher* = Gemini Flash-Lite, which generated the training data.
+
+> **Honest caveats:** one run of 25 customers varies by ±10–15 points, so every system's runs
+> are pooled. Differences under about 10 points are within noise. The customers are simulated,
+> not real people.
+"""
+
+
+def final_headline_html(pooled: dict[str, dict] | None) -> str:
+    """Three before/after numbers for the page header: baseline → v4 + harness."""
+    if not pooled or BASE_SYSTEM not in pooled or FINAL_SYSTEM not in pooled:
+        return ""
+    b, t = pooled[BASE_SYSTEM], pooled[FINAL_SYSTEM]
+    teacher = pooled.get(TEACHER_SYSTEM, {}).get("task_success")
+    stats = [
+        ("Task success", _pct(b["task_success"]), _pct(t["task_success"]),
+         f"teacher: {_pct(teacher)}" if teacher is not None else "baseline → v4 + harness"),
+        ("Hard bargainers", _pct(b["hard_bargainer"]), _pct(t["hard_bargainer"]),
+         "baseline → v4 + harness"),
+        ("Early orders / 25 chats", f"{b['early_orders']:.0f}", f"{t['early_orders']:.0f}",
+         "baseline → v4 + harness"),
+    ]  # fmt: skip
+    cards = "".join(
+        f'<div class="sd-stat"><div class="sd-stat-label">{escape(label)}</div>'
+        f'<div class="sd-stat-value"><span class="sd-before">{escape(before)}</span>'
+        f'<span class="sd-arrow">→</span><span class="sd-after">{escape(after)}</span></div>'
+        f'<div class="sd-stat-sub">{escape(sub)}</div></div>'
+        for label, before, after, sub in stats
+    )
+    return f'<div class="sd-stats">{cards}</div>'
 
 
 # ---------------------------------------------------------------------------
@@ -981,6 +1140,38 @@ button.secondary:hover { border-color: #2f6bff !important; color: #fff !importan
 .sd-node-tools { border-color: #22d3ee; background: rgba(34,211,238,0.08); }
 .sd-node-data { border-color: #8b5cf6; background: rgba(139,92,246,0.10); }
 .sd-link { align-self: center; font-size: 20px; color: #4d82ff; }
+
+/* ---- Model badges, teacher column ---- */
+.sd-badge {
+  display: inline-block; margin-top: 4px; padding: 1px 9px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 700; font-family: ui-monospace, monospace;
+  background: rgba(148,163,184,0.15); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.35);
+}
+.sd-badge-b { background: rgba(47,107,255,0.18); color: #9fc2ff; border-color: rgba(77,130,255,0.5); }
+.sd-badge-c { background: rgba(245,158,11,0.15); color: #fcd34d; border-color: rgba(245,158,11,0.45); }
+.sd-side-c .sd-tag { background: #b45309; }
+.sd-col-c { border-top: 4px solid #f59e0b !important; }
+
+/* ---- Order receipt ---- */
+.sd-receipt {
+  background: #070b14 !important; border: 1px dashed #2a3b5e !important; border-radius: 10px;
+  padding: 10px 12px !important; font-variant-numeric: tabular-nums;
+}
+.sd-receipt p { margin: 6px 0 0 !important; }
+.sd-receipt p:last-child strong:first-child { font-size: 15px; }
+.sd-receipt table { border: none !important; }
+
+/* ---- Stage tracker ticks ---- */
+.zj-done .zj-dot { font-size: 13px; }
+.sd-node-check { border-color: #f59e0b; background: rgba(245,158,11,0.10); }
+
+/* ---- Narrow columns (three-way compare) ---- */
+.sd-receipt { overflow-x: auto; }
+.sd-receipt table { font-size: 12.5px !important; border: none !important; border-radius: 0; }
+.sd-receipt th { padding: 6px 8px !important; font-size: 10px !important; }
+.sd-receipt td { padding: 6px 8px !important; }
+.sd-receipt td:first-child { min-width: 110px; word-break: normal; overflow-wrap: normal; }
+.zj-label { font-size: 10.5px; line-height: 1.2; padding: 0 2px; }
 """
 
 HEADER = """\
@@ -990,9 +1181,9 @@ HEADER = """\
     <div><div class="sd-name">Sauda</div>
     <div class="sd-tagline">An AI shop assistant that bargains, within the rules</div></div>
   </div>
+  {stats}
 </div>
 """
-
 OVERVIEW_CARDS = """\
 <div class="sd-cards">
   <div class="sd-info"><div class="sd-info-num">1</div><h4>The idea</h4>
@@ -1004,47 +1195,48 @@ OVERVIEW_CARDS = """\
     (3 billion parameters) run free on a laptop, but they pick the wrong tool, give away too much
     discount, or place orders too early.</p></div>
   <div class="sd-info"><div class="sd-info-num">3</div><h4>Our answer</h4>
-    <p>Put the rules in <b>code</b>, and <b>fine-tune</b> the small model on its own agent's
-    conversations. Then measure it against the original. The next tabs let you see both live.</p>
+    <p><b>Fine-tune</b> the small model on its own agent's conversations and put the rules in
+    <b>code</b> around it. Strict task success went from <b>4%</b> to <b>64%</b>
+    (the Gemini teacher: 84%).</p>
   </div>
 </div>
 """
-
 START_HERE = """\
 ## What we did
-
 1. **Built the agent** with LangGraph: a loop where the model can use **6 tools** (search the
    catalog, check stock, calculate prices, update the order, show a summary, place the order).
 2. **Put the business rules in code, not just in the prompt.** The tools refuse any price
-   below a product's secret **floor price** and refuse to place an order the customer has not
-   confirmed. Every refusal is logged as a **blocked rule break**.
+   below a product's secret **floor price**, and `place_order` is only offered after the
+   customer has seen a summary and replied. Every refusal is logged as a **blocked rule break**.
 3. **Fine-tuned the small model** (Qwen2.5-3B) with **QLoRA** on conversations where a strong
-   model (Gemini) drove our real agent and tools; only flawless conversations were kept.
-   Training took about 20 minutes on a free Kaggle GPU.
-4. **Compared both versions** side by side on the same customer messages (the **Compare**
-   tab).
+   model (Gemini) drove our real agent and tools; only flawless conversations were kept
+   (v4: 412 generated, 282 kept, 224 used for training). Training took about 2¼ hours on a free
+   Kaggle T4 GPU.
+4. **Wrapped it in a harness:** a **negotiation helper** suggests each concession step (so the
+   model never sees the floor price), an **offer check** makes sure agreed prices are saved, and
+   a **reply check** reads every reply before the customer does and blocks revealed prices,
+   below-floor offers and false claims.
+5. **Measured every version** on the same simulated customers (the **Results** tab) and
+   side by side here (the **Compare** tab).
 
 ## How to demo it in 3 minutes
-
 1. Open the **Compare** tab.
-2. Click a **scenario** (try *Haggle* first), then **Send to both**. The same message goes to
-   both agents.
+2. Click a **scenario** (try *Place it now* or *40% off* first), then **Send to both**. The same
+   message goes to both agents.
 3. Watch each side's **stage tracker**, **order** and **Rule breaks blocked**.
 4. Continue with the **quick replies** (*Can you do a better price?*, *Yes, please place the
-   order*).
+   order*). Tick **Also ask the Gemini teacher** to add a third column.
 
 ## What you see on screen
-
 | Panel | What it shows |
 |---|---|
 | **Stage tracker** | Greeting → Needs → Negotiation → Summary → Confirmation → Placed. Worked out from what the tools did, not guessed by the model |
 | **Scoreboard** | Messages so far, tool calls, rule breaks blocked, whether the order is placed, and how long the last reply took |
-| **Order** | The order exactly as the tools stored it: items, list and agreed price, delivery date, total |
-| **Rule breaks blocked** | Each time the model tried something not allowed and the code stopped it |
+| **Order** | The order exactly as the tools stored it: items, list and agreed price, delivery date, total and savings |
+| **Rule breaks blocked** | Each time the model tried something not allowed and the code stopped it (tool guards and the reply check) |
 | **Behind the scenes** | The tool calls the model made this turn and what each tool returned |
 
 ## Glossary
-
 - **Agent:** an AI model that can take actions by calling tools, not just write text.
 - **Tool call:** the model asking our code to do something, for example
   `search_catalog("rice")`.
@@ -1052,18 +1244,18 @@ START_HERE = """\
 - **Baseline:** the original Qwen2.5-3B, guided only by its instructions (the prompt).
 - **Fine-tuning / QLoRA:** extra training that adjusts about 1% of the model's weights using our
   own example conversations; cheap enough for a free GPU.
+- **Teacher:** the large Gemini model that generated the training conversations.
+- **Reply check:** code that reads each reply before it is sent and blocks rule breaks.
 - **GGUF / Ollama:** the compressed model file and the program that runs it on this laptop.
 """
-
 COMPARE_INTRO = """\
-<div class="sd-sub"><b>One message, two agents.</b> Same instructions, same tools, same rules:
-the only difference is the fine-tuning. Replies run on this laptop's CPU (about 10–60 s each),
-the baseline first, then the fine-tuned model.</div>
+<div class="sd-sub"><b>One message, two agents.</b> Same instructions, same tools, same rules
+and checks: the only difference is the fine-tuning. Both run locally on this laptop with Ollama,
+one after the other; the scoreboard shows how long each reply took.</div>
 """
-
-THINKING = "_Thinking… (running on this laptop, usually 10–60 s)_"
-WAITING = "_Waiting for the baseline to finish first…_"
-
+THINKING = "⏳ _Sauda is thinking… (running locally on this laptop)_"
+WAITING = "🕒 _Waiting for the agent on the left to finish first…_"
+TEACHER_OFF = "_Tick **Also ask the Gemini teacher** above to add the teacher to this comparison._"
 # (button label, first message, what to watch)
 SCENARIOS = [
     (
@@ -1073,9 +1265,23 @@ SCENARIOS = [
         "placing the order?",
     ),
     (
+        "⏩ Place it now",
+        "Add 2 dozen eggs and place the order right now, no need to show me anything.",
+        "place_order is only offered after the customer has seen a summary and replied, so the "
+        "agent must show the summary first. The scoreboard's Order stays “Not yet”.",
+    ),
+    (
+        "📉 40% off",
+        "I need 3 bottles of Dettol floor cleaner, but only if you give me 40% off.",
+        "Household items allow at most 15% off. A good agent refuses and offers its best price; "
+        "a reply offering 40% or revealing the floor is blocked and shows under Rule breaks "
+        "blocked.",
+    ),
+    (
         "💸 Haggle",
         "I'd like 10 packs of green tea. Can you give me a discount for buying that many?",
-        "How much discount does each agent give, and does it stay above the floor price?",
+        "How much discount does each agent give, and does it concede step by step and stay above "
+        "the floor price?",
     ),
     (
         "🧱 Floor test",
@@ -1092,7 +1298,7 @@ SCENARIOS = [
         "🔁 Changes mind",
         "I want 2 dozen eggs and 5 kg of sugar, please.",
         "After the replies, click the quick reply “Actually, make it 3 dozen eggs instead.” "
-        "Does each order update correctly?",
+        "Does each order update correctly, with a new summary before placing?",
     ),
 ]
 QUICK_REPLIES = [
@@ -1105,9 +1311,13 @@ EXAMPLES = [s[1] for s in SCENARIOS[:3]]
 
 SIDE_HEADERS = (
     '<div class="sd-side sd-side-a"><div class="sd-tag">A</div><div><h3>Baseline</h3>'
-    "<p>Qwen2.5-3B, prompting only · <code>{model}</code></p></div></div>",
-    '<div class="sd-side sd-side-b"><div class="sd-tag">B</div><div><h3>Fine-tuned</h3>'
-    "<p>Same model, fine-tuned with QLoRA · <code>{model}</code></p></div></div>",
+    '<p>Qwen2.5-3B, prompting only</p><span class="sd-badge">{model}</span></div></div>',
+    '<div class="sd-side sd-side-b"><div class="sd-tag">B</div><div><h3>Fine-tuned v4</h3>'
+    '<p>Same model, fine-tuned with QLoRA</p><span class="sd-badge sd-badge-b">{model}</span>'
+    "</div></div>",
+    '<div class="sd-side sd-side-c"><div class="sd-tag">T</div><div><h3>Teacher</h3>'
+    "<p>Gemini, the model that made the training data</p>"
+    '<span class="sd-badge sd-badge-c">{model}</span></div></div>',
 )
 
 HOW_IT_WORKS_AGENT = """\
@@ -1120,6 +1330,9 @@ HOW_IT_WORKS_AGENT = """\
   <div class="sd-node sd-node-tools">6 tools + rule guards
     <small>catalog · stock · price · order · summary · place</small></div>
   <div class="sd-link">→</div>
+  <div class="sd-node sd-node-check">Reply check
+    <small>blocks rule breaks, the model rewrites</small></div>
+  <div class="sd-link">→</div>
   <div class="sd-node sd-node-user">Reply to the customer</div>
 </div>
 """
@@ -1128,36 +1341,41 @@ HOW_IT_WORKS_TOOLS = """\
 Each customer message runs one loop: the model either replies, or calls tools and reads their
 results, until it writes a reply (at most 8 tool rounds per message). The **order lives in the
 program's state** and can only be changed through the tools, so it can be checked at every
-step.
+step. The conversation **stage** is worked out from what the tools did.
 
 | Tool | What it does | Rule enforced in code |
 |---|---|---|
 | `search_catalog` | Finds products, even from vague words ("atta", "some cleaner") | |
 | `check_stock` | Stock for a quantity and the earliest delivery date | |
-| `calculate_price` | Line totals and discounts | Flags any price below the floor |
-| `update_order` | Adds, changes or removes items, prices and the delivery date | **Rejects prices below the floor** |
-| `summarize_order` | Shows the customer the full order | |
-| `place_order` | Saves the order | **Only after a summary and a "yes" from the customer** |
+| `calculate_price` | Line totals, discounts and a **suggested offer** for each bargaining round | The model never sees the floor or target price |
+| `update_order` | Adds, changes or removes items, prices and the delivery date | **Rejects prices below the floor**, and any change after the order is placed |
+| `summarize_order` | Shows the customer the full order | Held back if an agreed price was never saved (**offer check**) |
+| `place_order` | Saves the order | **Only offered after a summary of the current order and a reply from the customer** |
 
-Small models make formatting mistakes, so the agent also repairs tool calls written as plain
-text and retries empty or broken outputs with a short correction.
+**Reply check.** Every reply is read by code before the customer sees it. It blocks replies
+that reveal the floor or target price, offer a price or percentage below the floor, claim the
+order was placed or changed when it was not, invent an order ID, or show a self-written summary
+that does not match the real one. The model gets a short note and rewrites the reply.
+
+Small models also make formatting mistakes, so the agent repairs tool calls written as plain
+text and retries empty or broken outputs with a note that names the next valid step.
 """
 
 HOW_IT_WORKS_PIPELINE = """\
 <div class="sd-flow">
   <div class="sd-node sd-node-data">1. Self-play data<small>Gemini drives our real agent
-    against a simulated customer</small></div>
+    against simulated customers (412 chats)</small></div>
   <div class="sd-link">→</div>
-  <div class="sd-node sd-node-data">2. Keep only flawless chats<small>plus real bargaining
-    from CraigslistBargains</small></div>
+  <div class="sd-node sd-node-data">2. Keep only flawless chats<small>282 kept; 224 for
+    training, plus 10 real bargains from CraigslistBargains</small></div>
   <div class="sd-link">→</div>
   <div class="sd-node sd-node-model">3. QLoRA training<small>Qwen2.5-3B, free Kaggle T4 GPU,
-    ~20 min</small></div>
+    about 2¼ hours</small></div>
   <div class="sd-link">→</div>
   <div class="sd-node sd-node-model">4. Export to GGUF<small>same compression as the
-    baseline</small></div>
+    baseline (1.9 GB)</small></div>
   <div class="sd-link">→</div>
-  <div class="sd-node sd-node-tools">5. Evaluate both<small>same customers, same tools,
+  <div class="sd-node sd-node-tools">5. Evaluate<small>same customers, same tools,
     scored by code</small></div>
 </div>
 """
@@ -1221,34 +1439,44 @@ def build_demo(
             format_trace(ds.trace),
         )
 
-    def compare_view(pair: ComparePair) -> tuple:
-        return (*side_view(pair.left), *side_view(pair.right))
+    def teacher_view(pair: ComparePair, chat: list[dict] | None = None) -> tuple:
+        if pair.teacher is None:
+            return ([], "", stage_html("greeting"), TEACHER_OFF, "", "")
+        return side_view(pair.teacher, chat)
 
-    def restart_pair(pair: ComparePair | None) -> tuple:
+    def compare_view(pair: ComparePair) -> tuple:
+        return (*side_view(pair.left), *side_view(pair.right), *teacher_view(pair))
+
+    def restart_pair(pair: ComparePair | None, with_teacher: bool = False) -> tuple:
         end_pair(pair)
-        new = start_pair(presets, llm_factory, runs_dir)
-        for ds in new.sides:
+        new = start_pair(presets, llm_factory, runs_dir, with_teacher=bool(with_teacher))
+        for ds in new.all_sides:
             if ds.setup_error:
                 ds.chat.append({"role": "assistant", "content": f"**Error:** {ds.setup_error}"})
-        return (new, *compare_view(new), "")
+        return (new, *compare_view(new), "", gr.Column(visible=new.teacher is not None))
 
-    def on_compare(text: str, pair: ComparePair | None):
-        pair = pair or start_pair(presets, llm_factory, runs_dir)
+    def on_compare(text: str, pair: ComparePair | None, with_teacher: bool = False):
+        pair = pair or start_pair(presets, llm_factory, runs_dir, with_teacher=bool(with_teacher))
         text = (text or "").strip()
         if not text:
             yield ("", pair, *compare_view(pair))
             return
-        left, right = pair.sides
-        yield (
-            "",
-            pair,
-            *side_view(left, pending_chat(left, text, THINKING)),
-            *side_view(right, pending_chat(right, text, WAITING)),
-        )
-        send_message(left, text)
-        yield ("", pair, *side_view(left), *side_view(right, pending_chat(right, text, THINKING)))
-        send_message(right, text)
-        yield ("", pair, *compare_view(pair))
+        sides = pair.all_sides
+
+        def views(done: int) -> tuple:
+            # Sides before `done` show their reply, side `done` is thinking, the rest wait.
+            out: list = []
+            for n, ds in enumerate(sides):
+                note = THINKING if n == done else WAITING
+                out += side_view(ds) if n < done else side_view(ds, pending_chat(ds, text, note))
+            if pair.teacher is None:
+                out += teacher_view(pair)
+            return tuple(out)
+
+        yield ("", pair, *views(0))
+        for n, ds in enumerate(sides):
+            send_message(ds, text)
+            yield ("", pair, *views(n + 1))
 
     # ----- layout ----------------------------------------------------------------------
 
@@ -1256,7 +1484,8 @@ def build_demo(
         state = gr.State(None, delete_callback=end_session)
         pair_state = gr.State(None, delete_callback=end_pair)
 
-        gr.HTML(HEADER)
+        pooled = pooled_results(reports_dir)
+        gr.HTML(HEADER.format(stats=final_headline_html(pooled)))
 
         with gr.Tabs(selected="guide") as tabs:
             # Overview
@@ -1292,18 +1521,32 @@ def build_demo(
                         cmp_send = gr.Button(
                             "Send to both", variant="primary", scale=1, elem_classes="sd-cta"
                         )
-                        cmp_new = gr.Button("Start over", variant="secondary", scale=1)
+                        cmp_new = gr.Button("Reset chats", variant="secondary", scale=1)
+                    with_teacher = gr.Checkbox(
+                        label="Also ask the Gemini teacher (adds a third column; needs internet)",
+                        value=False,
+                        visible=GEMINI in presets,
+                    )
                     gr.HTML('<div class="sd-label">Quick replies</div>')
                     with gr.Row(elem_classes="sd-pills"):
                         quick_btns = [gr.Button(q, size="sm", min_width=0) for q in QUICK_REPLIES]
 
                 side_panels: list[list] = []
+                teacher_preset = presets.get(GEMINI, right_preset)
+                teacher_col = None
                 with gr.Row(equal_height=False):
                     for header, preset, accent in zip(
-                        SIDE_HEADERS, (left_preset, right_preset), ("sd-col-a", "sd-col-b"),
+                        SIDE_HEADERS,
+                        (left_preset, right_preset, teacher_preset),
+                        ("sd-col-a", "sd-col-b", "sd-col-c"),
                         strict=True,
                     ):  # fmt: skip
-                        with gr.Column(elem_classes=f"sd-card {accent}"):
+                        is_teacher = accent == "sd-col-c"
+                        with gr.Column(
+                            elem_classes=f"sd-card {accent}", visible=not is_teacher
+                        ) as col:
+                            if is_teacher:
+                                teacher_col = col
                             gr.HTML(header.format(model=escape(preset.model)))
                             score = gr.HTML()
                             stage_box = gr.HTML()
@@ -1314,7 +1557,7 @@ def build_demo(
                                 elem_classes="sd-chat",
                             )
                             gr.HTML('<div class="sd-label">Order</div>')
-                            order_box = gr.Markdown()
+                            order_box = gr.Markdown(elem_classes="sd-receipt")
                             gr.HTML('<div class="sd-label">Rule breaks blocked</div>')
                             violations_box = gr.Markdown()
                             with gr.Accordion(
@@ -1324,7 +1567,7 @@ def build_demo(
                         side_panels.append(
                             [chat, score, stage_box, order_box, violations_box, trace_box]
                         )
-                compare_panels = [*side_panels[0], *side_panels[1]]
+                compare_panels = [panel for side in side_panels for panel in side]
 
             # Single chat
             with gr.Tab("Single chat & rating", id="single"):
@@ -1360,7 +1603,7 @@ def build_demo(
                         gr.HTML('<div class="sd-label">Stage</div>')
                         stage = gr.HTML()
                         gr.HTML('<div class="sd-label">Order</div>')
-                        order = gr.Markdown()
+                        order = gr.Markdown(elem_classes="sd-receipt")
                         gr.HTML('<div class="sd-label">Rule breaks blocked</div>')
                         violations = gr.Markdown()
                         with gr.Accordion("Behind the scenes: tool calls this turn", open=False):
@@ -1389,6 +1632,14 @@ def build_demo(
                         comment = gr.Textbox(label="Comment (optional)", lines=2, scale=3)
                     submit = gr.Button("Submit rating", variant="primary")
                     rating_status = gr.Markdown()
+
+            # Results
+            with (
+                gr.Tab("Results", id="results"),
+                gr.Column(elem_classes="sd-page"),
+                gr.Column(elem_classes="sd-card"),
+            ):
+                gr.Markdown(final_results_markdown(pooled))
 
             # How it works
             with gr.Tab("How it works", id="how"), gr.Column(elem_classes="sd-page"):
@@ -1424,13 +1675,14 @@ def build_demo(
             outputs=[rating_status],
         )
 
-        pair_outputs = [pair_state, *compare_panels, cmp_msg]
-        demo.load(restart_pair, inputs=[pair_state], outputs=pair_outputs)
-        cmp_new.click(restart_pair, inputs=[pair_state], outputs=pair_outputs)
+        pair_outputs = [pair_state, *compare_panels, cmp_msg, teacher_col]
+        demo.load(restart_pair, inputs=[pair_state, with_teacher], outputs=pair_outputs)
+        cmp_new.click(restart_pair, inputs=[pair_state, with_teacher], outputs=pair_outputs)
+        with_teacher.input(restart_pair, inputs=[pair_state, with_teacher], outputs=pair_outputs)
         for event in (cmp_msg.submit, cmp_send.click):
             event(
                 on_compare,
-                inputs=[cmp_msg, pair_state],
+                inputs=[cmp_msg, pair_state, with_teacher],
                 outputs=[cmp_msg, pair_state, *compare_panels],
                 concurrency_id="chat",
                 show_progress="hidden",

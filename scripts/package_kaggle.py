@@ -15,6 +15,7 @@ EXCLUDE_DIRS = {
     "generated", ".claude",
 }  # fmt: skip
 EXCLUDE_FILES = {".env"}
+EXCLUDE_SUFFIXES = {".gguf", ".safetensors"}  # model files are never needed for training
 
 
 def main() -> None:
@@ -23,7 +24,11 @@ def main() -> None:
     with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as zf:
         for path in sorted(ROOT.rglob("*")):
             rel = path.relative_to(ROOT)
-            if any(part in EXCLUDE_DIRS for part in rel.parts) or path.name in EXCLUDE_FILES:
+            if (
+                any(part in EXCLUDE_DIRS for part in rel.parts)
+                or path.name in EXCLUDE_FILES
+                or path.suffix in EXCLUDE_SUFFIXES
+            ):
                 continue
             if rel.parts[:2] == ("reports", "runs"):
                 continue

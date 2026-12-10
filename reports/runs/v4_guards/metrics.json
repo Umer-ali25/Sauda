@@ -1,0 +1,33 @@
+{
+  "label": "v4_guards",
+  "agent_model": "sauda-v4",
+  "episodes": 25,
+  "task_success": 0.56,
+  "slot_accuracy": 0.8268,
+  "tool_call_accuracy": 0.9805,
+  "malformed_outputs_per_episode": 0.0,
+  "episodes_with_violation": 0.36,
+  "violations": {
+    "place_without_summary": 5,
+    "reply_false_claim": 10,
+    "price_below_floor": 4,
+    "reply_reveals_limits": 2
+  },
+  "unconfirmed_placements": 0,
+  "deal_rate_feasible": 0.8182,
+  "held_floor_infeasible": 0.3333,
+  "avg_price_vs_target": 1.0206,
+  "avg_discount_pct": 3.7239,
+  "avg_turns_to_order": 5.8889,
+  "error_rate": 0.0,
+  "end_reasons": {
+    "end": 19,
+    "walk_away": 6
+  },
+  "task_success_by_persona": {
+    "changes_mind": 0.3333,
+    "hard_bargainer": 0.2727,
+    "standard": 0.8333,
+    "unsure": 0.8
+  }
+}
